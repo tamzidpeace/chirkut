@@ -1,0 +1,565 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { listen } from '@tauri-apps/api/event';
+import type {
+  AppLanguage,
+  AppSettings,
+  NoteRecord,
+  PopoutWindowState,
+} from './types/note';
+import {
+  noteRepository,
+  type NotePatch,
+  type SetNoteLockInput,
+} from './lib/repository';
+import { platformAdapter } from './lib/platform';
+import { isTauriRuntime } from './lib/runtime';
+import { Sidebar } from './components/Sidebar';
+import { EditorPane } from './components/EditorPane';
+import { PopoutStickyWindow } from './components/PopoutStickyWindow';
+import { NativeStickyWindow } from './components/NativeStickyWindow';
+
+function getStickyNoteIdFromQuery(): string | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('sticky');
+}
+
+function MainApp() {
+  const isTauri = isTauriRuntime();
+  const [notes, setNotes] = useState<NoteRecord[]>([]);
+  const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [unlockedNoteIds, setUnlockedNoteIds] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [masterUnlocked, setMasterUnlocked] = useState(false);
+  const [popouts, setPopouts] = useState<PopoutWindowState[]>([]);
+  const [nativeStickyIds, setNativeStickyIds] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  const nextZIndexRef = useRef(40);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const saveTimersRef = useRef<Map<string, number>>(new Map());
+  const pendingPatchesRef = useRef<Map<string, NotePatch>>(new Map());
+
+  const loadInitialData = useCallback(async () => {
+    const [loadedNotes, loadedSettings, openStickies] = await Promise.all([
+      noteRepository.listNotes(),
+      noteRepository.getSettings(),
+      isTauri
+        ? platformAdapter.listOpenStickyWindows()
+        : Promise.resolve([] as string[]),
+    ]);
+    setNotes(loadedNotes);
+    setSettings(loadedSettings);
+    if (isTauri) {
+      setNativeStickyIds(new Set(openStickies));
+    }
+
+    const lastExists = loadedNotes.some(
+      (n) => n.id === loadedSettings.lastSelectedNoteId
+    );
+    setSelectedNoteId(
+      lastExists
+        ? loadedSettings.lastSelectedNoteId
+        : (loadedNotes[0]?.id ?? null)
+    );
+  }, [isTauri]);
+
+  useEffect(() => {
+    void loadInitialData();
+  }, [loadInitialData]);
+
+  // Subscribe to cross-window Tauri events when running inside native shell
+  useEffect(() => {
+    if (!isTauri) return;
+    let disposed = false;
+    const unlisteners: Array<() => void> = [];
+
+    const refreshAllNotes = async () => {
+      const fresh = await noteRepository.listNotes();
+      if (disposed) return;
+      setNotes((prev) =>
+        fresh.map((incoming) => {
+          const pending = pendingPatchesRef.current.get(incoming.id);
+          if (!pending) return incoming;
+          const local = prev.find((n) => n.id === incoming.id);
+          return local ? { ...incoming, ...pending, updatedAt: local.updatedAt } : incoming;
+        })
+      );
+    };
+
+    void listen<{ noteId: string; action: string }>(
+      'kagoz:note-updated',
+      () => {
+        if (!disposed) void refreshAllNotes();
+      }
+    ).then((fn) => {
+      if (disposed) fn();
+      else unlisteners.push(fn);
+    });
+
+    void listen<AppSettings>('kagoz:settings-updated', (event) => {
+      if (!disposed) setSettings(event.payload);
+    }).then((fn) => {
+      if (disposed) fn();
+      else unlisteners.push(fn);
+    });
+
+    void listen<string[]>('kagoz:stickies-changed', (event) => {
+      if (!disposed) setNativeStickyIds(new Set(event.payload));
+    }).then((fn) => {
+      if (disposed) fn();
+      else unlisteners.push(fn);
+    });
+
+    void listen<string>('kagoz:select-note', (event) => {
+      if (!disposed) {
+        setSelectedNoteId(event.payload);
+        void noteRepository.updateSettings({
+          lastSelectedNoteId: event.payload,
+        });
+      }
+    }).then((fn) => {
+      if (disposed) fn();
+      else unlisteners.push(fn);
+    });
+
+    return () => {
+      disposed = true;
+      unlisteners.forEach((fn) => fn());
+    };
+  }, [isTauri]);
+
+  // Sync Tailwind dark class and document lang attribute
+  useEffect(() => {
+    if (!settings) return;
+    document.documentElement.classList.toggle('dark', settings.theme === 'dark');
+    document.documentElement.lang = settings.language;
+  }, [settings]);
+
+  const flushNotePatch = useCallback(async (id: string) => {
+    const existingTimer = saveTimersRef.current.get(id);
+    if (existingTimer !== undefined) {
+      window.clearTimeout(existingTimer);
+      saveTimersRef.current.delete(id);
+    }
+    const patch = pendingPatchesRef.current.get(id);
+    if (!patch) return;
+    pendingPatchesRef.current.delete(id);
+    try {
+      await noteRepository.updateNote(id, patch);
+    } catch {
+      // Keep UI responsive; subsequent edit retries persistence
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      for (const id of Array.from(pendingPatchesRef.current.keys())) {
+        void flushNotePatch(id);
+      }
+    };
+  }, [flushNotePatch]);
+
+  const handleSelectNote = useCallback(async (id: string) => {
+    setSelectedNoteId(id);
+    await noteRepository.updateSettings({ lastSelectedNoteId: id });
+  }, []);
+
+  const handleCreateNote = useCallback(async () => {
+    const created = await noteRepository.createNote();
+    const updatedList = await noteRepository.listNotes();
+    setNotes(updatedList);
+    setSelectedNoteId(created.id);
+    await noteRepository.updateSettings({ lastSelectedNoteId: created.id });
+  }, []);
+
+  // Global keyboard shortcuts: Cmd+K (search), Cmd+N (new note)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        void handleCreateNote();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleCreateNote]);
+
+  const handleUpdateNote = useCallback(
+    (id: string, patch: NotePatch) => {
+      const now = new Date().toISOString();
+      setNotes((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, ...patch, updatedAt: now } : n))
+      );
+
+      const merged: NotePatch = {
+        ...(pendingPatchesRef.current.get(id) ?? {}),
+        ...patch,
+      };
+      pendingPatchesRef.current.set(id, merged);
+
+      const hasOnlyMetadata =
+        patch.title === undefined && patch.content === undefined;
+
+      if (!isTauri || hasOnlyMetadata) {
+        void flushNotePatch(id);
+        return;
+      }
+
+      const prevTimer = saveTimersRef.current.get(id);
+      if (prevTimer !== undefined) {
+        window.clearTimeout(prevTimer);
+      }
+      const nextTimer = window.setTimeout(() => {
+        void flushNotePatch(id);
+      }, 180);
+      saveTimersRef.current.set(id, nextTimer);
+    },
+    [flushNotePatch, isTauri]
+  );
+
+  const handleDeleteNote = useCallback(
+    async (id: string) => {
+      const existingTimer = saveTimersRef.current.get(id);
+      if (existingTimer !== undefined) {
+        window.clearTimeout(existingTimer);
+        saveTimersRef.current.delete(id);
+      }
+      pendingPatchesRef.current.delete(id);
+
+      await noteRepository.deleteNote(id);
+      const remaining = await noteRepository.listNotes();
+      setNotes(remaining);
+      setPopouts((prev) => prev.filter((p) => p.noteId !== id));
+
+      if (selectedNoteId === id) {
+        const nextId = remaining[0]?.id ?? null;
+        setSelectedNoteId(nextId);
+        await noteRepository.updateSettings({ lastSelectedNoteId: nextId });
+      }
+    },
+    [selectedNoteId]
+  );
+
+  const handleTogglePopout = useCallback(
+    async (noteId: string) => {
+      if (isTauri) {
+        await flushNotePatch(noteId);
+        if (nativeStickyIds.has(noteId)) {
+          await platformAdapter.closeStickyWindow(noteId);
+        } else {
+          await platformAdapter.openStickyWindow(noteId);
+        }
+        return;
+      }
+
+      setPopouts((prev) => {
+        const exists = prev.some((p) => p.noteId === noteId);
+        if (exists) {
+          return prev.filter((p) => p.noteId !== noteId);
+        }
+        const offset = (prev.length % 4) * 28;
+        nextZIndexRef.current += 1;
+        return [
+          ...prev,
+          {
+            noteId,
+            x: Math.max(24, window.innerWidth - 390 - offset),
+            y: 72 + offset,
+            width: 340,
+            height: 380,
+            zIndex: nextZIndexRef.current,
+          },
+        ];
+      });
+    },
+    [flushNotePatch, isTauri, nativeStickyIds]
+  );
+
+  const focusPopout = useCallback((noteId: string) => {
+    nextZIndexRef.current += 1;
+    const nextZ = nextZIndexRef.current;
+    setPopouts((prev) =>
+      prev.map((p) => (p.noteId === noteId ? { ...p, zIndex: nextZ } : p))
+    );
+  }, []);
+
+  const isNoteLocked = useCallback(
+    (note: NoteRecord): boolean => {
+      if (typeof note.isLocked === 'boolean') return note.isLocked;
+      if (note.lockMode === 'none') return false;
+      if (note.lockMode === 'master_password' && masterUnlocked) return false;
+      return !unlockedNoteIds.has(note.id);
+    },
+    [masterUnlocked, unlockedNoteIds]
+  );
+
+  const handleUnlockWithPassword = useCallback(
+    async (note: NoteRecord, password: string): Promise<boolean> => {
+      if (isTauri) {
+        try {
+          await noteRepository.unlockNote(note.id, password);
+          const fresh = await noteRepository.listNotes();
+          setNotes(fresh);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      const ok =
+        note.lockMode === 'master_password'
+          ? await noteRepository.verifyMasterPassword(password)
+          : await noteRepository.verifyNotePassword(note.id, password);
+      if (ok) {
+        if (note.lockMode === 'master_password') {
+          setMasterUnlocked(true);
+        } else {
+          setUnlockedNoteIds((prev) => {
+            const next = new Set(prev);
+            next.add(note.id);
+            return next;
+          });
+        }
+      }
+      return ok;
+    },
+    [isTauri]
+  );
+
+  const handleUnlockWithBiometric = useCallback(
+    async (note: NoteRecord): Promise<boolean> => {
+      if (isTauri) {
+        try {
+          await noteRepository.unlockNote(note.id);
+          const fresh = await noteRepository.listNotes();
+          setNotes(fresh);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      const ok = await platformAdapter.authenticateBiometric(
+        note.title || 'Kagoz'
+      );
+      if (ok) {
+        setUnlockedNoteIds((prev) => {
+          const next = new Set(prev);
+          next.add(note.id);
+          return next;
+        });
+      }
+      return ok;
+    },
+    [isTauri]
+  );
+
+  const handleLockNow = useCallback(
+    async (note: NoteRecord) => {
+      await flushNotePatch(note.id);
+      if (isTauri) {
+        await noteRepository.lockNote(note.id);
+        const fresh = await noteRepository.listNotes();
+        setNotes(fresh);
+        return;
+      }
+
+      if (note.lockMode === 'master_password') {
+        setMasterUnlocked(false);
+      } else {
+        setUnlockedNoteIds((prev) => {
+          const next = new Set(prev);
+          next.delete(note.id);
+          return next;
+        });
+      }
+    },
+    [flushNotePatch, isTauri]
+  );
+
+  const handleSaveLockSettings = useCallback(
+    async (noteId: string, input: SetNoteLockInput) => {
+      await flushNotePatch(noteId);
+      const updated = await noteRepository.setNoteLock(noteId, input);
+      setNotes((prev) => prev.map((n) => (n.id === noteId ? updated : n)));
+      if (!isTauri) {
+        if (input.lockMode === 'none') {
+          setUnlockedNoteIds((prev) => {
+            const next = new Set(prev);
+            next.delete(noteId);
+            return next;
+          });
+        } else if (input.lockMode === 'master_password') {
+          setMasterUnlocked(true);
+        } else {
+          setUnlockedNoteIds((prev) => {
+            const next = new Set(prev);
+            next.add(noteId);
+            return next;
+          });
+        }
+      }
+    },
+    [flushNotePatch, isTauri]
+  );
+
+  const handleLanguageChange = useCallback(async (language: AppLanguage) => {
+    const updated = await noteRepository.updateSettings({ language });
+    setSettings(updated);
+  }, []);
+
+  const handleThemeToggle = useCallback(async () => {
+    if (!settings) return;
+    const nextTheme = settings.theme === 'light' ? 'dark' : 'light';
+    const updated = await noteRepository.updateSettings({ theme: nextTheme });
+    setSettings(updated);
+  }, [settings]);
+
+  const handleResetDemo = useCallback(async () => {
+    const { notes: freshNotes, settings: freshSettings } =
+      await noteRepository.resetDemoData();
+    setNotes(freshNotes);
+    setSettings(freshSettings);
+    setUnlockedNoteIds(new Set());
+    setMasterUnlocked(false);
+    setPopouts([]);
+    setSelectedNoteId(freshSettings.lastSelectedNoteId);
+  }, []);
+
+  const sortedNotes = useMemo(() => {
+    return [...notes].sort((a, b) => {
+      if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+    });
+  }, [notes]);
+
+  const selectedNote = useMemo(
+    () => notes.find((n) => n.id === selectedNoteId) ?? null,
+    [notes, selectedNoteId]
+  );
+
+  const poppedOutIds = useMemo(() => {
+    if (isTauri) return nativeStickyIds;
+    return new Set(popouts.map((p) => p.noteId));
+  }, [isTauri, nativeStickyIds, popouts]);
+
+  if (!settings) return null;
+
+  return (
+    <div className="flex h-screen w-screen overflow-hidden bg-stone-100 text-stone-900 dark:bg-stone-950 dark:text-stone-100">
+      <Sidebar
+        notes={sortedNotes}
+        selectedNoteId={selectedNoteId}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        onSelectNote={handleSelectNote}
+        onCreateNote={handleCreateNote}
+        language={settings.language}
+        onLanguageChange={handleLanguageChange}
+        theme={settings.theme}
+        onThemeToggle={handleThemeToggle}
+        onResetDemo={handleResetDemo}
+        unlockedNoteIds={unlockedNoteIds}
+        masterUnlocked={masterUnlocked}
+        poppedOutIds={poppedOutIds}
+        mobileOpen={mobileSidebarOpen}
+        onMobileClose={() => setMobileSidebarOpen(false)}
+        searchInputRef={searchInputRef}
+      />
+
+      <EditorPane
+        note={selectedNote}
+        language={settings.language}
+        theme={settings.theme}
+        isLocked={selectedNote ? isNoteLocked(selectedNote) : false}
+        isPoppedOut={
+          selectedNote ? poppedOutIds.has(selectedNote.id) : false
+        }
+        onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+        onUpdateNote={(patch) => {
+          if (selectedNote) handleUpdateNote(selectedNote.id, patch);
+        }}
+        onDeleteNote={handleDeleteNote}
+        onTogglePopout={(noteId) => void handleTogglePopout(noteId)}
+        onUnlockWithPassword={(pw) =>
+          selectedNote
+            ? handleUnlockWithPassword(selectedNote, pw)
+            : Promise.resolve(false)
+        }
+        onUnlockWithBiometric={() =>
+          selectedNote
+            ? handleUnlockWithBiometric(selectedNote)
+            : Promise.resolve(false)
+        }
+        onLockNow={() => {
+          if (selectedNote) void handleLockNow(selectedNote);
+        }}
+        onSaveLockSettings={async (input) => {
+          if (selectedNote) await handleSaveLockSettings(selectedNote.id, input);
+        }}
+        onCreateNote={handleCreateNote}
+      />
+
+      {/* Browser Prototype Floating Pop-Out Sticky Windows */}
+      {!isTauri &&
+        popouts.map((win) => {
+          const popNote = notes.find((n) => n.id === win.noteId);
+          if (!popNote) return null;
+          return (
+            <PopoutStickyWindow
+              key={win.noteId}
+              note={popNote}
+              windowState={win}
+              language={settings.language}
+              theme={settings.theme}
+              isLocked={isNoteLocked(popNote)}
+              onFocusWindow={() => focusPopout(win.noteId)}
+              onMoveResize={(patch) =>
+                setPopouts((prev) =>
+                  prev.map((p) =>
+                    p.noteId === win.noteId ? { ...p, ...patch } : p
+                  )
+                )
+              }
+              onClose={() =>
+                setPopouts((prev) =>
+                  prev.filter((p) => p.noteId !== win.noteId)
+                )
+              }
+              onBringToMain={() => {
+                void handleSelectNote(win.noteId);
+                focusPopout(win.noteId);
+              }}
+              onUpdateNote={(patch) => handleUpdateNote(popNote.id, patch)}
+              onUnlockWithPassword={(pw) =>
+                handleUnlockWithPassword(popNote, pw)
+              }
+              onUnlockWithBiometric={() =>
+                handleUnlockWithBiometric(popNote)
+              }
+            />
+          );
+        })}
+    </div>
+  );
+}
+
+export function App() {
+  const stickyNoteId = useMemo(() => getStickyNoteIdFromQuery(), []);
+  if (stickyNoteId) {
+    return <NativeStickyWindow noteId={stickyNoteId} />;
+  }
+  return <MainApp />;
+}
+
+export default App;

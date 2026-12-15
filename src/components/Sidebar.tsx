@@ -1,0 +1,387 @@
+import { useRef, useEffect } from 'react';
+import {
+  Fingerprint,
+  KeyRound,
+  Lock,
+  Moon,
+  Pin,
+  Plus,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  Sun,
+  X,
+} from 'lucide-react';
+import type {
+  AppLanguage,
+  AppTheme,
+  LockMode,
+  NoteRecord,
+} from '../types/note';
+import { DICTIONARY, formatRelativeTime } from '../lib/i18n';
+import { NOTE_COLORS } from '../lib/theme';
+import { htmlToPlainSnippet } from '../lib/htmlText';
+import { isTauriRuntime } from '../lib/runtime';
+
+interface SidebarProps {
+  notes: NoteRecord[];
+  selectedNoteId: string | null;
+  searchQuery: string;
+  onSearchChange: (q: string) => void;
+  onSelectNote: (id: string) => void;
+  onCreateNote: () => void;
+  language: AppLanguage;
+  onLanguageChange: (lang: AppLanguage) => void;
+  theme: AppTheme;
+  onThemeToggle: () => void;
+  onResetDemo: () => void;
+  unlockedNoteIds: Set<string>;
+  masterUnlocked: boolean;
+  poppedOutIds: Set<string>;
+  mobileOpen: boolean;
+  onMobileClose: () => void;
+  searchInputRef: React.RefObject<HTMLInputElement | null>;
+}
+
+function isNoteCurrentlyLocked(
+  note: NoteRecord,
+  unlockedNoteIds: Set<string>,
+  masterUnlocked: boolean
+): boolean {
+  if (typeof note.isLocked === 'boolean') return note.isLocked;
+  if (note.lockMode === 'none') return false;
+  if (note.lockMode === 'master_password' && masterUnlocked) return false;
+  return !unlockedNoteIds.has(note.id);
+}
+
+function LockBadgeIcon({ mode }: { mode: LockMode }) {
+  if (mode === 'device_biometric') return <Fingerprint className="h-3 w-3" />;
+  if (mode === 'master_password') return <ShieldCheck className="h-3 w-3" />;
+  if (mode === 'note_password') return <KeyRound className="h-3 w-3" />;
+  return null;
+}
+
+export function Sidebar({
+  notes,
+  selectedNoteId,
+  searchQuery,
+  onSearchChange,
+  onSelectNote,
+  onCreateNote,
+  language,
+  onLanguageChange,
+  theme,
+  onThemeToggle,
+  onResetDemo,
+  unlockedNoteIds,
+  masterUnlocked,
+  poppedOutIds,
+  mobileOpen,
+  onMobileClose,
+  searchInputRef,
+}: SidebarProps) {
+  const t = DICTIONARY[language];
+  const isTauri = isTauriRuntime();
+  const drawerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onMobileClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileOpen, onMobileClose]);
+
+  const query = searchQuery.trim().toLowerCase();
+  const filtered = notes.filter((note) => {
+    if (!query) return true;
+    const locked = isNoteCurrentlyLocked(note, unlockedNoteIds, masterUnlocked);
+    const titleMatch = note.title.toLowerCase().includes(query);
+    // Security: never search inside encrypted/locked note bodies while locked
+    if (locked) return titleMatch;
+    const bodyMatch = htmlToPlainSnippet(note.content, 500)
+      .toLowerCase()
+      .includes(query);
+    return titleMatch || bodyMatch;
+  });
+
+  const pinnedNotes = filtered.filter((n) => n.isPinned);
+  const regularNotes = filtered.filter((n) => !n.isPinned);
+
+  const renderNoteItem = (note: NoteRecord) => {
+    const active = note.id === selectedNoteId;
+    const locked = isNoteCurrentlyLocked(note, unlockedNoteIds, masterUnlocked);
+    const isPopped = poppedOutIds.has(note.id);
+    const dotColor = NOTE_COLORS[note.color].dot;
+    const snippet = locked
+      ? t.lockedPreview
+      : htmlToPlainSnippet(note.content, 64) || '…';
+
+    return (
+      <button
+        key={note.id}
+        type="button"
+        onClick={() => {
+          onSelectNote(note.id);
+          onMobileClose();
+        }}
+        className={`group relative flex w-full flex-col gap-1 rounded-xl px-3 py-2.5 text-left transition cursor-pointer ${
+          active
+            ? 'bg-white shadow-xs ring-1 ring-stone-200/90 dark:bg-stone-800/90 dark:ring-stone-700/80'
+            : 'hover:bg-stone-200/55 dark:hover:bg-stone-800/50'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/10 dark:ring-white/15"
+              style={{ backgroundColor: dotColor }}
+            />
+            <span className="truncate text-[13px] font-semibold text-stone-800 dark:text-stone-100">
+              {note.title.trim() || t.untitledNote}
+            </span>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1 text-stone-400 dark:text-stone-500">
+            {isPopped && (
+              <span
+                title={t.poppedOutBadge}
+                className="h-1.5 w-1.5 rounded-full bg-amber-500"
+              />
+            )}
+            {note.lockMode !== 'none' && (
+              <span
+                className={
+                  locked
+                    ? 'text-stone-500 dark:text-stone-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {locked ? (
+                  <Lock className="h-3 w-3" />
+                ) : (
+                  <LockBadgeIcon mode={note.lockMode} />
+                )}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 pl-[18px]">
+          <span
+            className={`truncate text-xs ${
+              locked
+                ? 'italic text-stone-400 dark:text-stone-500'
+                : 'text-stone-500 dark:text-stone-400'
+            }`}
+          >
+            {snippet}
+          </span>
+          <span className="shrink-0 text-[10.5px] text-stone-400 dark:text-stone-500">
+            {formatRelativeTime(note.updatedAt, language)}
+          </span>
+        </div>
+      </button>
+    );
+  };
+
+  const sidebarContent = (
+    <div
+      ref={drawerRef}
+      className="flex h-full w-[276px] shrink-0 flex-col border-r border-stone-200/80 bg-[#F4F2EE] dark:border-stone-800 dark:bg-[#191816]"
+    >
+      {/* Top Bar (with macOS traffic-light space reservation for Tauri overlay titlebar) */}
+      <div
+        data-tauri-drag-region={isTauri ? true : undefined}
+        className={`flex items-center justify-between px-4 pb-2.5 ${
+          isTauri ? 'pt-9' : 'pt-4'
+        }`}
+      >
+        <div
+          data-tauri-drag-region={isTauri ? true : undefined}
+          className="flex items-center gap-2.5"
+        >
+          {!isTauri && (
+            <div className="hidden sm:flex items-center gap-1.5 opacity-60">
+              <span className="h-2.5 w-2.5 rounded-full bg-stone-300 dark:bg-stone-700" />
+              <span className="h-2.5 w-2.5 rounded-full bg-stone-300 dark:bg-stone-700" />
+              <span className="h-2.5 w-2.5 rounded-full bg-stone-300 dark:bg-stone-700" />
+            </div>
+          )}
+          <span className="text-[15px] font-bold tracking-tight text-stone-800 dark:text-stone-100">
+            {t.appName}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onCreateNote}
+            title={`${t.newNote} (⌘N)`}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-2.5 py-1.5 text-xs font-medium text-white shadow-xs transition hover:bg-stone-800 active:scale-[0.98] dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>{t.newNote}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onMobileClose}
+            className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-200/70 md:hidden dark:text-stone-400 dark:hover:bg-stone-800 cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Search */}
+      <div className="px-3 pb-2.5">
+        <div className="relative flex items-center">
+          <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-stone-400" />
+          <input
+            ref={searchInputRef}
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder={t.searchPlaceholder}
+            className="w-full rounded-xl border border-stone-200/90 bg-white/80 py-1.5 pr-12 pl-8 text-xs text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-stone-400 focus:bg-white dark:border-stone-800 dark:bg-stone-900/70 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-stone-600"
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => onSearchChange('')}
+              className="absolute right-2 rounded p-0.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : (
+            <kbd className="pointer-events-none absolute right-2 rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-[10px] text-stone-400 dark:border-stone-700 dark:bg-stone-800">
+              ⌘K
+            </kbd>
+          )}
+        </div>
+      </div>
+
+      {/* Note List */}
+      <div className="kagoz-scroll flex-1 space-y-4 overflow-y-auto px-2.5 py-1">
+        {filtered.length === 0 ? (
+          <div className="px-3 py-10 text-center">
+            <p className="text-xs text-stone-500 dark:text-stone-400">
+              {query ? t.noNotesMatch : t.noNotesYet}
+            </p>
+            {!query && (
+              <button
+                type="button"
+                onClick={onCreateNote}
+                className="mt-2.5 text-xs font-medium text-stone-800 underline underline-offset-2 dark:text-stone-200 cursor-pointer"
+              >
+                {t.createFirstNote}
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            {pinnedNotes.length > 0 && (
+              <div>
+                <div className="mb-1 flex items-center gap-1.5 px-2.5 text-[10.5px] font-semibold tracking-wider text-stone-400 uppercase dark:text-stone-500">
+                  <Pin className="h-2.5 w-2.5" />
+                  <span>{t.pinnedSection}</span>
+                </div>
+                <div className="space-y-0.5">
+                  {pinnedNotes.map(renderNoteItem)}
+                </div>
+              </div>
+            )}
+
+            {regularNotes.length > 0 && (
+              <div>
+                <div className="mb-1 px-2.5 text-[10.5px] font-semibold tracking-wider text-stone-400 uppercase dark:text-stone-500">
+                  {t.notesSection}
+                </div>
+                <div className="space-y-0.5">
+                  {regularNotes.map(renderNoteItem)}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Footer: Theme + Language Switcher + Reset */}
+      <div className="flex items-center justify-between gap-2 border-t border-stone-200/80 px-3 py-2.5 dark:border-stone-800">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onThemeToggle}
+            title={theme === 'light' ? t.darkMode : t.lightMode}
+            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-stone-600 transition hover:bg-stone-200/70 dark:text-stone-300 dark:hover:bg-stone-800 cursor-pointer"
+          >
+            {theme === 'light' ? (
+              <Moon className="h-3.5 w-3.5" />
+            ) : (
+              <Sun className="h-3.5 w-3.5" />
+            )}
+            <span>{theme === 'light' ? t.darkMode : t.lightMode}</span>
+          </button>
+
+          {!isTauri && (
+            <button
+              type="button"
+              onClick={onResetDemo}
+              title={t.resetDemo}
+              className="rounded-lg p-1.5 text-stone-400 transition hover:bg-stone-200/70 hover:text-stone-700 dark:text-stone-500 dark:hover:bg-stone-800 dark:hover:text-stone-200 cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Bilingual Toggle: EN / বাং */}
+        <div className="inline-flex rounded-lg border border-stone-200/90 bg-white/70 p-0.5 dark:border-stone-700 dark:bg-stone-900">
+          <button
+            type="button"
+            onClick={() => onLanguageChange('en')}
+            className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
+              language === 'en'
+                ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
+                : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
+            }`}
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            onClick={() => onLanguageChange('bn')}
+            className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
+              language === 'bn'
+                ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
+                : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
+            }`}
+          >
+            বাং
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop persistent sidebar */}
+      <aside className="hidden md:flex">{sidebarContent}</aside>
+
+      {/* Mobile slide-over drawer (Phase 2 mobile-ready layout) */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-40 flex md:hidden">
+          <div
+            className="fixed inset-0 bg-black/35 backdrop-blur-[1px]"
+            onClick={onMobileClose}
+          />
+          <div className="relative z-10 flex h-full shadow-2xl">
+            {sidebarContent}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

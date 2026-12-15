@@ -1,0 +1,64 @@
+import { invoke } from '@tauri-apps/api/core';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { isTauriRuntime } from './runtime';
+
+export interface PlatformAdapter {
+  authenticateBiometric(reason: string): Promise<boolean>;
+  openStickyWindow(noteId: string): Promise<void>;
+  closeStickyWindow(noteId: string): Promise<void>;
+  focusMainWindow(noteId?: string): Promise<void>;
+  listOpenStickyWindows(): Promise<string[]>;
+  setCurrentWindowAlwaysOnTop(enabled: boolean): Promise<void>;
+  closeCurrentWindow(): Promise<void>;
+}
+
+class BrowserPlatformAdapter implements PlatformAdapter {
+  async authenticateBiometric(_reason: string): Promise<boolean> {
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    return true;
+  }
+
+  async openStickyWindow(_noteId: string): Promise<void> {}
+  async closeStickyWindow(_noteId: string): Promise<void> {}
+  async focusMainWindow(_noteId?: string): Promise<void> {}
+  async listOpenStickyWindows(): Promise<string[]> {
+    return [];
+  }
+  async setCurrentWindowAlwaysOnTop(_enabled: boolean): Promise<void> {}
+  async closeCurrentWindow(): Promise<void> {}
+}
+
+class TauriPlatformAdapter implements PlatformAdapter {
+  async authenticateBiometric(_reason: string): Promise<boolean> {
+    // In Tauri mode, unlockNote() invokes Touch ID directly in Rust and unlocks the DEK atomically.
+    return true;
+  }
+
+  async openStickyWindow(noteId: string): Promise<void> {
+    await invoke<void>('open_sticky_window', { noteId });
+  }
+
+  async closeStickyWindow(noteId: string): Promise<void> {
+    await invoke<void>('close_sticky_window', { noteId });
+  }
+
+  async focusMainWindow(noteId?: string): Promise<void> {
+    await invoke<void>('focus_main_window', { noteId: noteId ?? null });
+  }
+
+  async listOpenStickyWindows(): Promise<string[]> {
+    return invoke<string[]>('list_open_sticky_windows');
+  }
+
+  async setCurrentWindowAlwaysOnTop(enabled: boolean): Promise<void> {
+    await getCurrentWindow().setAlwaysOnTop(enabled);
+  }
+
+  async closeCurrentWindow(): Promise<void> {
+    await getCurrentWindow().close();
+  }
+}
+
+export const platformAdapter: PlatformAdapter = isTauriRuntime()
+  ? new TauriPlatformAdapter()
+  : new BrowserPlatformAdapter();

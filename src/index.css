@@ -1,0 +1,252 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: "Plus Jakarta Sans", "Hind Siliguri", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+}
+
+/* Subtle archival paper-grain texture overlay */
+.paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.032'/%3E%3C/svg%3E");
+}
+
+.dark .paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.045'/%3E%3C/svg%3E");
+}
+
+/* Custom thin scrollbars */
+.kagoz-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.kagoz-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.kagoz-scroll::-webkit-scrollbar-thumb {
+  background: rgba(120, 113, 108, 0.22);
+  border-radius: 9999px;
+}
+
+.kagoz-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 113, 108, 0.38);
+}
+
+/* TipTap editor typography & checklist styling */
+.kagoz-editor .ProseMirror {
+  outline: none;
+  min-height: 100%;
+  word-break: break-word;
+}
+
+.kagoz-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: rgba(120, 113, 108, 0.55);
+  pointer-events: none;
+  height: 0;
+}
+
+.dark .kagoz-editor .ProseMirror p.is-editor-empty:first-child::before {
+  color: rgba(168, 162, 158, 0.45);
+}
+
+.kagoz-editor .ProseMirror h1 {
+  font-size: 1.65em;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0.75em 0 0.35em;
+  letter-spacing: -0.015em;
+}
+
+.kagoz-editor .ProseMirror h2 {
+  font-size: 1.32em;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0.7em 0 0.3em;
+}
+
+.kagoz-editor .ProseMirror h3 {
+  font-size: 1.12em;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0.6em 0 0.25em;
+}
+
+.kagoz-editor .ProseMirror p {
+  margin: 0.4em 0;
+}
+
+.kagoz-editor .ProseMirror ul:not([data-type="taskList"]) {
+  list-style-type: disc;
+  padding-left: 1.4em;
+  margin: 0.45em 0;
+}
+
+.kagoz-editor .ProseMirror ol {
+  list-style-type: decimal;
+  padding-left: 1.45em;
+  margin: 0.45em 0;
+}
+
+.kagoz-editor .ProseMirror li {
+  margin: 0.2em 0;
+}
+
+.kagoz-editor .ProseMirror ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+  margin: 0.5em 0;
+}
+
+.kagoz-editor .ProseMirror ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6em;
+  margin: 0.32em 0;
+}
+
+.kagoz-editor .ProseMirror ul[data-type="taskList"] li > label {
+  flex: 0 0 auto;
+  margin-top: 0.28em;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.kagoz-editor .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1.05em;
+  height: 1.05em;
+  border-radius: 0.3em;
+  border: 1.5px solid rgba(120, 113, 108, 0.55);
+  background: transparent;
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.dark .kagoz-editor .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"] {
+  border-color: rgba(168, 162, 158, 0.5);
+}
+
+.kagoz-editor .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"]:checked {
+  background: #292524;
+  border-color: #292524;
+}
+
+.dark .kagoz-editor .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"]:checked {
+  background: #f5f5f4;
+  border-color: #f5f5f4;
+}
+
+.kagoz-editor .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"]:checked::after {
+  content: "";
+  width: 0.5em;
+  height: 0.3em;
+  border-left: 1.8px solid #fff;
+  border-bottom: 1.8px solid #fff;
+  transform: rotate(-45deg) translate(0.5px, -1px);
+}
+
+.dark .kagoz-editor .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"]:checked::after {
+  border-left-color: #1c1917;
+  border-bottom-color: #1c1917;
+}
+
+.kagoz-editor .ProseMirror ul[data-type="taskList"] li[data-checked="true"] > div {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+
+.kagoz-editor .ProseMirror ul[data-type="taskList"] li > div {
+  flex: 1 1 auto;
+}
+
+.kagoz-editor .ProseMirror ul[data-type="taskList"] li > div > p {
+  margin: 0;
+}
+
+.kagoz-editor .ProseMirror blockquote {
+  border-left: 3px solid rgba(120, 113, 108, 0.4);
+  padding-left: 0.9em;
+  margin: 0.6em 0;
+  opacity: 0.85;
+  font-style: italic;
+}
+
+.kagoz-editor .ProseMirror code {
+  font-family: "JetBrains Mono", "Hind Siliguri", monospace;
+  font-size: 0.88em;
+  padding: 0.14em 0.38em;
+  border-radius: 0.32em;
+  background: rgba(120, 113, 108, 0.13);
+}
+
+.dark .kagoz-editor .ProseMirror code {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.kagoz-editor .ProseMirror pre {
+  font-family: "JetBrains Mono", "Hind Siliguri", monospace;
+  font-size: 0.85em;
+  line-height: 1.6;
+  padding: 0.85em 1em;
+  border-radius: 0.65em;
+  background: rgba(28, 25, 23, 0.06);
+  border: 1px solid rgba(28, 25, 23, 0.08);
+  overflow-x: auto;
+  margin: 0.65em 0;
+}
+
+.dark .kagoz-editor .ProseMirror pre {
+  background: rgba(0, 0, 0, 0.28);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.kagoz-editor .ProseMirror pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+.kagoz-editor .ProseMirror a {
+  color: #b45309;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.dark .kagoz-editor .ProseMirror a {
+  color: #fbbf24;
+}
+
+.kagoz-editor .ProseMirror hr {
+  border: none;
+  border-top: 1px solid rgba(120, 113, 108, 0.22);
+  margin: 1em 0;
+}
+
+@keyframes kagoz-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.animate-kagoz-shake {
+  animation: kagoz-shake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}

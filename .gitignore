@@ -1,0 +1,16 @@
+# Dependencies & frontend build
+node_modules/
+dist/
+*.local
+.DS_Store
+*.log
+
+# Rust / Tauri build outputs
+src-tauri/target/
+src-tauri/gen/schemas
+
+# Local release packaging artifacts
+release/
+*.dmg
+*.app
+SHA256SUMS.txt
