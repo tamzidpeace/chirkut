@@ -29,6 +29,12 @@ export interface NoteRecord {
   isLocked?: boolean;
   createdAt: string;
   updatedAt: string;
+  deletedAt?: string | null;
+}
+
+export interface EmptyTrashResult {
+  deletedCount: number;
+  skippedLockedCount: number;
 }
 
 export interface AppSettings {

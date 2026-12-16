@@ -8,8 +8,10 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Settings,
   ShieldCheck,
   Sun,
+  Trash2,
   X,
 } from 'lucide-react';
 import type {
@@ -18,7 +20,12 @@ import type {
   LockMode,
   NoteRecord,
 } from '../types/note';
-import { DICTIONARY, formatRelativeTime } from '../lib/i18n';
+import {
+  DICTIONARY,
+  formatRelativeTime,
+  toArabicDigits,
+  toBengaliDigits,
+} from '../lib/i18n';
 import { NOTE_COLORS } from '../lib/theme';
 import { htmlToPlainSnippet } from '../lib/htmlText';
 import { isTauriRuntime } from '../lib/runtime';
@@ -37,6 +44,9 @@ interface SidebarProps {
   onSearchChange: (q: string) => void;
   onSelectNote: (id: string) => void;
   onCreateNote: () => void;
+  activeView: 'editor' | 'trash' | 'settings';
+  trashedCount: number;
+  onSelectView: (view: 'editor' | 'trash' | 'settings') => void;
   language: AppLanguage;
   onLanguageChange: (lang: AppLanguage) => void;
   theme: AppTheme;
@@ -77,6 +87,9 @@ export function Sidebar({
   onSearchChange,
   onSelectNote,
   onCreateNote,
+  activeView,
+  trashedCount,
+  onSelectView,
   language,
   onLanguageChange,
   theme,
@@ -124,7 +137,7 @@ export function Sidebar({
   const regularNotes = filtered.filter((n) => !n.isPinned);
 
   const renderNoteItem = (note: NoteRecord) => {
-    const active = note.id === selectedNoteId;
+    const active = activeView === 'editor' && note.id === selectedNoteId;
     const locked = isNoteCurrentlyLocked(note, unlockedNoteIds, masterUnlocked);
     const isPopped = poppedOutIds.has(note.id);
     const dotColor = NOTE_COLORS[note.color].dot;
@@ -326,6 +339,55 @@ export function Sidebar({
             )}
           </>
         )}
+      </div>
+
+      {/* Trash & Settings Navigation */}
+      <div className="space-y-0.5 border-t border-stone-200/70 px-2.5 py-2 dark:border-stone-800/80">
+        <button
+          type="button"
+          onClick={() => {
+            onSelectView('trash');
+            onMobileClose();
+          }}
+          className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer ${
+            activeView === 'trash'
+              ? 'bg-white text-stone-900 shadow-xs ring-1 ring-stone-200/90 dark:bg-stone-800/90 dark:text-stone-100 dark:ring-stone-700/80'
+              : 'text-stone-600 hover:bg-stone-200/55 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-stone-800/50 dark:hover:text-stone-100'
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>{t.trash}</span>
+          </span>
+          {trashedCount > 0 && (
+            <span className="rounded-full bg-stone-200/90 px-1.5 py-0.5 text-[10px] font-semibold text-stone-700 dark:bg-stone-700 dark:text-stone-200">
+              {language === 'bn'
+                ? toBengaliDigits(trashedCount)
+                : language === 'ar'
+                  ? toArabicDigits(trashedCount)
+                  : trashedCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            onSelectView('settings');
+            onMobileClose();
+          }}
+          title={showShortcutHints ? `${t.settings} (${modKeyLabel},)` : t.settings}
+          className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer ${
+            activeView === 'settings'
+              ? 'bg-white text-stone-900 shadow-xs ring-1 ring-stone-200/90 dark:bg-stone-800/90 dark:text-stone-100 dark:ring-stone-700/80'
+              : 'text-stone-600 hover:bg-stone-200/55 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-stone-800/50 dark:hover:text-stone-100'
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <Settings className="h-3.5 w-3.5" />
+            <span>{t.settings}</span>
+          </span>
+        </button>
       </div>
 
       {/* Footer: Theme + Language Switcher + Reset */}

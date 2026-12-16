@@ -43,6 +43,7 @@ import { DEFAULT_PLATFORM_INFO, type PlatformInfo } from '../lib/platform';
 import { RichTextEditor } from './RichTextEditor';
 import { LockCurtain } from './LockCurtain';
 import { LockSettingsModal } from './LockSettingsModal';
+import { DeleteAuthModal } from './DeleteAuthModal';
 
 interface EditorPaneProps {
   note: NoteRecord | null;
@@ -55,7 +56,7 @@ interface EditorPaneProps {
   onToggleDesktopSidebar: () => void;
   onOpenMobileSidebar: () => void;
   onUpdateNote: (patch: NotePatch) => void;
-  onDeleteNote: (id: string) => void;
+  onDeleteNote: (id: string, password?: string) => Promise<void>;
   onTogglePopout: (noteId: string) => void;
   onUnlockWithPassword: (password: string) => Promise<boolean>;
   onUnlockWithBiometric: () => Promise<boolean>;
@@ -99,12 +100,14 @@ export function EditorPane({
   const [openPopover, setOpenPopover] = useState<'color' | 'font' | null>(null);
   const [showSecurityModal, setShowSecurityModal] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [showDeleteAuthModal, setShowDeleteAuthModal] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
 
   // Close popovers & delete confirm when switching notes
   useEffect(() => {
     setOpenPopover(null);
     setConfirmingDelete(false);
+    setShowDeleteAuthModal(false);
   }, [note?.id]);
 
   // Trigger re-render when TipTap selection/formatting state changes so floating pill reflects active marks
@@ -334,12 +337,12 @@ export function EditorPane({
             </button>
           )}
 
-          {/* Delete with inline confirm */}
+          {/* Delete with inline confirm or password/biometric auth for protected notes */}
           {confirmingDelete ? (
             <div className="ms-1 flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-2 py-1 shadow-sm dark:border-rose-900/60 dark:bg-stone-900">
               <button
                 type="button"
-                onClick={() => onDeleteNote(note.id)}
+                onClick={() => void onDeleteNote(note.id)}
                 className="rounded-md bg-rose-600 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-rose-700 cursor-pointer"
               >
                 {t.confirm}
@@ -355,8 +358,14 @@ export function EditorPane({
           ) : (
             <button
               type="button"
-              onClick={() => setConfirmingDelete(true)}
-              title={t.deleteNote}
+              onClick={() => {
+                if (note.lockMode !== 'none') {
+                  setShowDeleteAuthModal(true);
+                } else {
+                  setConfirmingDelete(true);
+                }
+              }}
+              title={t.moveToTrash}
               className="rounded-lg p-2 text-stone-400 transition hover:bg-rose-500/10 hover:text-rose-600 dark:text-stone-500 dark:hover:text-rose-400 cursor-pointer"
             >
               <Trash2 className="h-4 w-4" />
@@ -634,6 +643,16 @@ export function EditorPane({
           supportsBiometric={platformInfo.supportsBiometric}
           onClose={() => setShowSecurityModal(false)}
           onSave={onSaveLockSettings}
+        />
+      )}
+
+      {showDeleteAuthModal && (
+        <DeleteAuthModal
+          note={note}
+          mode="trash"
+          language={language}
+          onClose={() => setShowDeleteAuthModal(false)}
+          onConfirm={(password) => onDeleteNote(note.id, password)}
         />
       )}
     </main>

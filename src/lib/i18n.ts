@@ -94,6 +94,69 @@ export interface Translations {
   fmtCodeBlock: string;
   fmtLink: string;
   linkPrompt: string;
+  // Sidebar navigation & Delete auth modal
+  trash: string;
+  settings: string;
+  moveToTrash: string;
+  deleteProtectedTitle: string;
+  deleteProtectedTrashDesc: string;
+  deleteProtectedPermanentDesc: string;
+  deleteWithTouchId: string;
+  confirmMoveToTrash: string;
+  confirmDeleteForever: string;
+  // Trash view
+  trashTitle: string;
+  trashSubtitle: string;
+  trashEmpty: string;
+  trashEmptyDesc: string;
+  emptyTrash: string;
+  emptyTrashConfirm: string;
+  restoreNote: string;
+  deleteForever: string;
+  emptyTrashSkippedLocked: string;
+  trashCountLabel: string;
+  // Settings page
+  settingsTitle: string;
+  settingsSubtitle: string;
+  backToNotes: string;
+  settingsAppearanceSection: string;
+  settingsLanguageLabel: string;
+  settingsThemeLabel: string;
+  settingsDefaultsSection: string;
+  settingsDefaultsDesc: string;
+  settingsDefaultColor: string;
+  settingsDefaultFont: string;
+  settingsDefaultSize: string;
+  settingsSecuritySection: string;
+  settingsMasterPassword: string;
+  settingsMasterConfigured: string;
+  settingsMasterNotSet: string;
+  settingsCurrentMasterPlaceholder: string;
+  settingsNewMasterPlaceholder: string;
+  settingsConfirmMasterPlaceholder: string;
+  settingsMasterMismatch: string;
+  settingsMasterSaved: string;
+  settingsSetMasterBtn: string;
+  settingsChangeMasterBtn: string;
+  settingsLockAllNotes: string;
+  settingsLockAllDone: string;
+  settingsBiometricStatus: string;
+  settingsBiometricAvailable: string;
+  settingsBiometricUnavailable: string;
+  settingsDeleteProtectionTitle: string;
+  settingsDeleteProtectionDesc: string;
+  settingsTrashSection: string;
+  settingsTrashRetention: string;
+  settingsOpenTrash: string;
+  settingsShortcutsSection: string;
+  shortcutNewNote: string;
+  shortcutSearch: string;
+  shortcutToggleSidebar: string;
+  shortcutOpenSettings: string;
+  settingsAboutSection: string;
+  settingsVersionLabel: string;
+  settingsLicenseLabel: string;
+  settingsLocalFirstDesc: string;
 }
 
 const en: Translations = {
@@ -186,6 +249,66 @@ const en: Translations = {
   fmtCodeBlock: 'Code block',
   fmtLink: 'Add or remove link',
   linkPrompt: 'Enter URL (leave empty to remove link):',
+  trash: 'Trash',
+  settings: 'Settings',
+  moveToTrash: 'Move to Trash',
+  deleteProtectedTitle: 'Verify before deleting',
+  deleteProtectedTrashDesc: 'This note is protected. Verify to move it to Trash.',
+  deleteProtectedPermanentDesc: 'Verify to permanently delete this note. This cannot be undone.',
+  deleteWithTouchId: 'Verify with Touch ID',
+  confirmMoveToTrash: 'Move to Trash',
+  confirmDeleteForever: 'Delete Forever',
+  trashTitle: 'Trash',
+  trashSubtitle: 'Deleted notes stay here for 30 days before permanent removal.',
+  trashEmpty: 'Trash is empty',
+  trashEmptyDesc: 'Notes you delete appear here for 30 days before being removed permanently.',
+  emptyTrash: 'Empty Trash',
+  emptyTrashConfirm: 'Empty unlocked notes?',
+  restoreNote: 'Restore',
+  deleteForever: 'Delete forever',
+  emptyTrashSkippedLocked: 'Locked notes were kept in Trash because they require password or Touch ID verification.',
+  trashCountLabel: 'in Trash',
+  settingsTitle: 'Settings',
+  settingsSubtitle: 'Customize your workspace, default note style, security, and Trash.',
+  backToNotes: 'Back to notes',
+  settingsAppearanceSection: 'Appearance & Language',
+  settingsLanguageLabel: 'Interface language',
+  settingsThemeLabel: 'Color theme',
+  settingsDefaultsSection: 'New Note Defaults',
+  settingsDefaultsDesc: 'Applied automatically whenever you create a new note.',
+  settingsDefaultColor: 'Default paper tint',
+  settingsDefaultFont: 'Default font family',
+  settingsDefaultSize: 'Default text size',
+  settingsSecuritySection: 'Security & Encryption',
+  settingsMasterPassword: 'App Master Password',
+  settingsMasterConfigured: 'Configured',
+  settingsMasterNotSet: 'Not set',
+  settingsCurrentMasterPlaceholder: 'Current master password',
+  settingsNewMasterPlaceholder: 'New master password',
+  settingsConfirmMasterPlaceholder: 'Confirm new master password',
+  settingsMasterMismatch: 'New password and confirmation do not match.',
+  settingsMasterSaved: 'Master password updated.',
+  settingsSetMasterBtn: 'Set Master Password',
+  settingsChangeMasterBtn: 'Update Master Password',
+  settingsLockAllNotes: 'Lock all unlocked notes now',
+  settingsLockAllDone: 'All protected notes locked.',
+  settingsBiometricStatus: 'Device Biometric (Touch ID / Keyring)',
+  settingsBiometricAvailable: 'Available on this device',
+  settingsBiometricUnavailable: 'Unavailable on this OS build',
+  settingsDeleteProtectionTitle: 'Protected Delete Verification',
+  settingsDeleteProtectionDesc: 'Password- and biometric-locked notes always require verification before moving to Trash or deleting permanently.',
+  settingsTrashSection: 'Trash & Storage',
+  settingsTrashRetention: 'Auto-deletes trashed notes after 30 days',
+  settingsOpenTrash: 'Open Trash',
+  settingsShortcutsSection: 'Keyboard Shortcuts',
+  shortcutNewNote: 'Create a new note',
+  shortcutSearch: 'Search notes',
+  shortcutToggleSidebar: 'Toggle sidebar',
+  shortcutOpenSettings: 'Open or close Settings',
+  settingsAboutSection: 'About Chirkut',
+  settingsVersionLabel: 'Version',
+  settingsLicenseLabel: 'License',
+  settingsLocalFirstDesc: 'Local-first SQLite storage with AES-256-GCM + Argon2id per-note encryption and zero telemetry.',
 };
 
 const bn: Translations = {
@@ -278,6 +401,66 @@ const bn: Translations = {
   fmtCodeBlock: 'কোড ব্লক',
   fmtLink: 'লিংক যোগ বা বাদ দিন',
   linkPrompt: 'URL দিন (লিংক বাদ দিতে খালি রাখুন):',
+  trash: 'ট্র্যাশ',
+  settings: 'সেটিংস',
+  moveToTrash: 'ট্র্যাশে পাঠান',
+  deleteProtectedTitle: 'মুছে ফেলার আগে যাচাই করুন',
+  deleteProtectedTrashDesc: 'এই নোটটি পাসওয়ার্ড বা বায়োমেট্রিক দিয়ে সুরক্ষিত। ট্র্যাশে পাঠাতে যাচাই করুন।',
+  deleteProtectedPermanentDesc: 'স্থায়ীভাবে মুছে ফেলতে যাচাই করুন। এটি আর ফেরত আনা যাবে না।',
+  deleteWithTouchId: 'Touch ID দিয়ে যাচাই করুন',
+  confirmMoveToTrash: 'ট্র্যাশে পাঠান',
+  confirmDeleteForever: 'স্থায়ীভাবে মুছুন',
+  trashTitle: 'ট্র্যাশ',
+  trashSubtitle: 'মুছে ফেলা নোটগুলো ৩০ দিন এখানে থাকবে, এরপর স্থায়ীভাবে মুছে যাবে।',
+  trashEmpty: 'ট্র্যাশ খালি',
+  trashEmptyDesc: 'নোট মুছে ফেললে সেগুলো স্থায়ীভাবে মুছে যাওয়ার আগে ৩০ দিন এখানে থাকবে।',
+  emptyTrash: 'ট্র্যাশ খালি করুন',
+  emptyTrashConfirm: 'লক ছাড়া নোটগুলো স্থায়ীভাবে মুছবেন?',
+  restoreNote: 'পুনরুদ্ধার করুন',
+  deleteForever: 'স্থায়ীভাবে মুছুন',
+  emptyTrashSkippedLocked: 'পাসওয়ার্ড বা Touch ID সুরক্ষিত নোটগুলো ট্র্যাশে রেখে দেওয়া হয়েছে — সেগুলো আলাদাভাবে যাচাই করে মুছতে হবে।',
+  trashCountLabel: 'ট্র্যাশে আছে',
+  settingsTitle: 'সেটিংস',
+  settingsSubtitle: 'অ্যাপের থিম, ভাষা, নতুন নোটের ডিফল্ট স্টাইল, নিরাপত্তা এবং ট্র্যাশ ম্যানেজ করুন।',
+  backToNotes: 'নোটে ফিরে যান',
+  settingsAppearanceSection: 'থিম ও ভাষা',
+  settingsLanguageLabel: 'ইন্টারফেসের ভাষা',
+  settingsThemeLabel: 'কালার থিম',
+  settingsDefaultsSection: 'নতুন নোটের ডিফল্ট স্টাইল',
+  settingsDefaultsDesc: 'নতুন নোট তৈরি করলে স্বয়ংক্রিয়ভাবে এই স্টাইলগুলো প্রয়োগ হবে।',
+  settingsDefaultColor: 'ডিফল্ট কাগজের রঙ',
+  settingsDefaultFont: 'ডিফল্ট ফন্ট',
+  settingsDefaultSize: 'ডিফল্ট লেখার সাইজ',
+  settingsSecuritySection: 'নিরাপত্তা ও এনক্রিপশন',
+  settingsMasterPassword: 'অ্যাপ মাস্টার পাসওয়ার্ড',
+  settingsMasterConfigured: 'সেট করা আছে',
+  settingsMasterNotSet: 'সেট করা নেই',
+  settingsCurrentMasterPlaceholder: 'বর্তমান মাস্টার পাসওয়ার্ড',
+  settingsNewMasterPlaceholder: 'নতুন মাস্টার পাসওয়ার্ড',
+  settingsConfirmMasterPlaceholder: 'নতুন মাস্টার পাসওয়ার্ড আবার লিখুন',
+  settingsMasterMismatch: 'নতুন পাসওয়ার্ড ও কনফার্মেশন মেলেনি।',
+  settingsMasterSaved: 'মাস্টার পাসওয়ার্ড আপডেট হয়েছে।',
+  settingsSetMasterBtn: 'মাস্টার পাসওয়ার্ড সেট করুন',
+  settingsChangeMasterBtn: 'মাস্টার পাসওয়ার্ড পরিবর্তন করুন',
+  settingsLockAllNotes: 'সব খোলা নোট এখনই লক করুন',
+  settingsLockAllDone: 'সব সুরক্ষিত নোট লক করা হয়েছে।',
+  settingsBiometricStatus: 'ডিভাইস বায়োমেট্রিক (Touch ID / Keyring)',
+  settingsBiometricAvailable: 'এই ডিভাইসে সক্রিয় আছে',
+  settingsBiometricUnavailable: 'এই OS বিল্ডে উপলব্ধ নয়',
+  settingsDeleteProtectionTitle: 'সুরক্ষিত নোট ডিলিট যাচাই',
+  settingsDeleteProtectionDesc: 'পাসওয়ার্ড বা বায়োমেট্রিক-সুরক্ষিত নোট ট্র্যাশে পাঠাতে বা স্থায়ীভাবে মুছতে সবসময় যাচাই প্রয়োজন হয়।',
+  settingsTrashSection: 'ট্র্যাশ ও স্টোরেজ',
+  settingsTrashRetention: 'ট্র্যাশে থাকা নোট ৩০ দিন পর স্বয়ংক্রিয়ভাবে মুছে যায়',
+  settingsOpenTrash: 'ট্র্যাশ খুলুন',
+  settingsShortcutsSection: 'কীবোর্ড শর্টকাট',
+  shortcutNewNote: 'নতুন নোট তৈরি করুন',
+  shortcutSearch: 'নোট খুঁজুন',
+  shortcutToggleSidebar: 'সাইডবার দেখান বা লুকান',
+  shortcutOpenSettings: 'সেটিংস খুলুন বা বন্ধ করুন',
+  settingsAboutSection: 'চিরকুট সম্পর্কে',
+  settingsVersionLabel: 'ভার্সন',
+  settingsLicenseLabel: 'লাইসেন্স',
+  settingsLocalFirstDesc: 'লোকাল-ফার্স্ট SQLite স্টোরেজ, AES-256-GCM + Argon2id এনক্রিপশন এবং শূন্য টেলিমেট্রি।',
 };
 
 const ar: Translations = {
@@ -370,6 +553,66 @@ const ar: Translations = {
   fmtCodeBlock: 'كتلة برمجية',
   fmtLink: 'إضافة رابط أو إزالته',
   linkPrompt: 'أدخل الرابط (اتركه فارغًا لإزالة الرابط):',
+  trash: 'المهملات',
+  settings: 'الإعدادات',
+  moveToTrash: 'نقل إلى المهملات',
+  deleteProtectedTitle: 'التحقق قبل الحذف',
+  deleteProtectedTrashDesc: 'هذه الملاحظة محمية. تحقّق من هويتك لنقلها إلى المهملات.',
+  deleteProtectedPermanentDesc: 'تحقّق لحذف هذه الملاحظة نهائيًا. لا يمكن التراجع عن هذا الإجراء.',
+  deleteWithTouchId: 'التحقق عبر Touch ID',
+  confirmMoveToTrash: 'نقل إلى المهملات',
+  confirmDeleteForever: 'حذف نهائي',
+  trashTitle: 'سلة المهملات',
+  trashSubtitle: 'تبقى الملاحظات المحذوفة هنا لمدة ٣٠ يومًا قبل الحذف النهائي.',
+  trashEmpty: 'سلة المهملات فارغة',
+  trashEmptyDesc: 'تظهر الملاحظات المحذوفة هنا لمدة ٣٠ يومًا قبل إزالتها نهائيًا.',
+  emptyTrash: 'إفراغ المهملات',
+  emptyTrashConfirm: 'حذف الملاحظات غير المقفلة نهائيًا؟',
+  restoreNote: 'استعادة',
+  deleteForever: 'حذف نهائي',
+  emptyTrashSkippedLocked: 'أُبقيت الملاحظات المحمية في المهملات لأنها تتطلب التحقق بكلمة المرور أو Touch ID.',
+  trashCountLabel: 'في المهملات',
+  settingsTitle: 'الإعدادات',
+  settingsSubtitle: 'خصّص المظهر واللغة والنمط الافتراضي للملاحظات والأمان والمهملات.',
+  backToNotes: 'العودة إلى الملاحظات',
+  settingsAppearanceSection: 'المظهر واللغة',
+  settingsLanguageLabel: 'لغة الواجهة',
+  settingsThemeLabel: 'سمة الألوان',
+  settingsDefaultsSection: 'إعدادات الملاحظة الجديدة',
+  settingsDefaultsDesc: 'تُطبَّق تلقائيًا عند إنشاء أي ملاحظة جديدة.',
+  settingsDefaultColor: 'لون الورق الافتراضي',
+  settingsDefaultFont: 'الخط الافتراضي',
+  settingsDefaultSize: 'حجم النص الافتراضي',
+  settingsSecuritySection: 'الأمان والتشفير',
+  settingsMasterPassword: 'كلمة المرور الرئيسية للتطبيق',
+  settingsMasterConfigured: 'مُعدّة',
+  settingsMasterNotSet: 'غير مُعدّة',
+  settingsCurrentMasterPlaceholder: 'كلمة المرور الرئيسية الحالية',
+  settingsNewMasterPlaceholder: 'كلمة المرور الرئيسية الجديدة',
+  settingsConfirmMasterPlaceholder: 'تأكيد كلمة المرور الجديدة',
+  settingsMasterMismatch: 'كلمة المرور الجديدة وتأكيدها غير متطابقين.',
+  settingsMasterSaved: 'تم تحديث كلمة المرور الرئيسية.',
+  settingsSetMasterBtn: 'تعيين كلمة المرور الرئيسية',
+  settingsChangeMasterBtn: 'تحديث كلمة المرور الرئيسية',
+  settingsLockAllNotes: 'قفل جميع الملاحظات المفتوحة الآن',
+  settingsLockAllDone: 'تم قفل جميع الملاحظات المحمية.',
+  settingsBiometricStatus: 'المصادقة الحيوية للجهاز (Touch ID)',
+  settingsBiometricAvailable: 'متاحة على هذا الجهاز',
+  settingsBiometricUnavailable: 'غير متاحة في هذا النظام',
+  settingsDeleteProtectionTitle: 'حماية الحذف بكلمة مرور',
+  settingsDeleteProtectionDesc: 'تتطلب الملاحظات المحمية بكلمة مرور أو بالبصمة التحقق دائمًا قبل نقلها للمهملات أو حذفها نهائيًا.',
+  settingsTrashSection: 'المهملات والتخزين',
+  settingsTrashRetention: 'تُحذف الملاحظات في المهملات تلقائيًا بعد ٣٠ يومًا',
+  settingsOpenTrash: 'فتح المهملات',
+  settingsShortcutsSection: 'اختصارات لوحة المفاتيح',
+  shortcutNewNote: 'إنشاء ملاحظة جديدة',
+  shortcutSearch: 'البحث في الملاحظات',
+  shortcutToggleSidebar: 'إظهار أو إخفاء الشريط الجانبي',
+  shortcutOpenSettings: 'فتح أو إغلاق الإعدادات',
+  settingsAboutSection: 'حول تشيركوت',
+  settingsVersionLabel: 'الإصدار',
+  settingsLicenseLabel: 'الترخيص',
+  settingsLocalFirstDesc: 'تخزين محلي في SQLite مع تشفير AES-256-GCM وArgon2id بدون أي تتبع.',
 };
 
 export const DICTIONARY: Record<AppLanguage, Translations> = { en, bn, ar };
@@ -428,4 +671,24 @@ export function formatRelativeTime(iso: string, lang: AppLanguage): string {
     month: 'short',
     day: 'numeric',
   }).format(new Date(iso));
+}
+
+export function formatTrashDaysLeft(
+  deletedAt: string | null | undefined,
+  lang: AppLanguage
+): string {
+  const retentionMs = 30 * 86_400_000;
+  const deletedMs = deletedAt ? new Date(deletedAt).getTime() : Date.now();
+  const remainingMs = Math.max(0, deletedMs + retentionMs - Date.now());
+  const daysLeft = Math.max(0, Math.ceil(remainingMs / 86_400_000));
+  const num = (n: number) =>
+    lang === 'bn' ? toBengaliDigits(n) : lang === 'ar' ? toArabicDigits(n) : String(n);
+
+  if (lang === 'bn') {
+    return `${num(daysLeft)} দিন বাকি`;
+  }
+  if (lang === 'ar') {
+    return `متبقي ${num(daysLeft)} يوم`;
+  }
+  return daysLeft === 1 ? '1 day left' : `${daysLeft} days left`;
 }

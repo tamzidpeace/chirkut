@@ -1,12 +1,14 @@
 use std::path::Path;
 use std::sync::Mutex;
 
-use chrono::Utc;
+use chrono::{DateTime, Duration, Utc};
 use rusqlite::{params, Connection, OptionalExtension};
 use uuid::Uuid;
 
 use crate::error::AppError;
 use crate::models::{AppSettings, AppSettingsPatch, NotePatch};
+
+pub const TRASH_RETENTION_DAYS: i64 = 30;
 
 #[derive(Debug, Clone)]
 pub struct RawNoteRow {
@@ -27,6 +29,7 @@ pub struct RawNoteRow {
     pub is_pinned: bool,
     pub created_at: String,
     pub updated_at: String,
+    pub deleted_at: Option<String>,
 }
 
 pub struct Database {
@@ -85,7 +88,8 @@ impl Database {
                 password_hint TEXT,
                 is_pinned INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL
+                updated_at TEXT NOT NULL,
+                deleted_at TEXT
             );
 
             CREATE TABLE IF NOT EXISTS settings (
@@ -103,6 +107,26 @@ impl Database {
                 value BLOB NOT NULL
             );
             "#,
+        )?;
+
+        // Migrate existing databases created before soft-delete Trash support
+        let mut has_deleted_at = false;
+        {
+            let mut stmt = conn.prepare("PRAGMA table_info(notes)")?;
+            let cols = stmt.query_map([], |row| row.get::<_, String>(1))?;
+            for col in cols {
+                if col? == "deleted_at" {
+                    has_deleted_at = true;
+                    break;
+                }
+            }
+        }
+        if !has_deleted_at {
+            conn.execute("ALTER TABLE notes ADD COLUMN deleted_at TEXT", [])?;
+        }
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_notes_deleted_at ON notes(deleted_at)",
+            [],
         )?;
 
         conn.execute(
@@ -180,6 +204,7 @@ impl Database {
             is_pinned: row.get::<_, i64>(14)? != 0,
             created_at: row.get(15)?,
             updated_at: row.get(16)?,
+            deleted_at: row.get(17)?,
         })
     }
 
@@ -194,7 +219,59 @@ impl Database {
             SELECT
                 id, title, content_plain, content_cipher, content_nonce, is_encrypted,
                 wrapped_dek, dek_nonce, kdf_salt, color, font_family, font_size,
-                lock_mode, password_hint, is_pinned, created_at, updated_at
+                lock_mode, password_hint, is_pinned, created_at, updated_at, deleted_at
+            FROM notes
+            WHERE deleted_at IS NULL
+            ORDER BY is_pinned DESC, updated_at DESC
+            "#,
+        )?;
+
+        let rows = stmt.query_map([], Self::map_raw_note)?;
+        let mut notes = Vec::new();
+        for row in rows {
+            notes.push(row?);
+        }
+        Ok(notes)
+    }
+
+    pub fn list_trashed_raw_notes(&self) -> Result<Vec<RawNoteRow>, AppError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| AppError::Db("DB mutex poisoned".to_string()))?;
+
+        let mut stmt = conn.prepare(
+            r#"
+            SELECT
+                id, title, content_plain, content_cipher, content_nonce, is_encrypted,
+                wrapped_dek, dek_nonce, kdf_salt, color, font_family, font_size,
+                lock_mode, password_hint, is_pinned, created_at, updated_at, deleted_at
+            FROM notes
+            WHERE deleted_at IS NOT NULL
+            ORDER BY deleted_at DESC
+            "#,
+        )?;
+
+        let rows = stmt.query_map([], Self::map_raw_note)?;
+        let mut notes = Vec::new();
+        for row in rows {
+            notes.push(row?);
+        }
+        Ok(notes)
+    }
+
+    pub fn list_all_raw_notes(&self) -> Result<Vec<RawNoteRow>, AppError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| AppError::Db("DB mutex poisoned".to_string()))?;
+
+        let mut stmt = conn.prepare(
+            r#"
+            SELECT
+                id, title, content_plain, content_cipher, content_nonce, is_encrypted,
+                wrapped_dek, dek_nonce, kdf_salt, color, font_family, font_size,
+                lock_mode, password_hint, is_pinned, created_at, updated_at, deleted_at
             FROM notes
             ORDER BY is_pinned DESC, updated_at DESC
             "#,
@@ -219,7 +296,7 @@ impl Database {
             SELECT
                 id, title, content_plain, content_cipher, content_nonce, is_encrypted,
                 wrapped_dek, dek_nonce, kdf_salt, color, font_family, font_size,
-                lock_mode, password_hint, is_pinned, created_at, updated_at
+                lock_mode, password_hint, is_pinned, created_at, updated_at, deleted_at
             FROM notes
             WHERE id = ?1
             "#,
@@ -468,6 +545,40 @@ impl Database {
         self.get_raw_note(id)
     }
 
+    pub fn soft_delete_note(&self, id: &str) -> Result<(), AppError> {
+        let now = Utc::now().to_rfc3339();
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| AppError::Db("DB mutex poisoned".to_string()))?;
+        let changed = conn.execute(
+            "UPDATE notes SET deleted_at = ?2 WHERE id = ?1 AND deleted_at IS NULL",
+            params![id, &now],
+        )?;
+        if changed == 0 {
+            return Err(AppError::NotFound(format!("Note {id}")));
+        }
+        Ok(())
+    }
+
+    pub fn restore_note(&self, id: &str) -> Result<RawNoteRow, AppError> {
+        let now = Utc::now().to_rfc3339();
+        {
+            let conn = self
+                .conn
+                .lock()
+                .map_err(|_| AppError::Db("DB mutex poisoned".to_string()))?;
+            let changed = conn.execute(
+                "UPDATE notes SET deleted_at = NULL, updated_at = ?2 WHERE id = ?1 AND deleted_at IS NOT NULL",
+                params![id, &now],
+            )?;
+            if changed == 0 {
+                return Err(AppError::NotFound(format!("Trashed note {id}")));
+            }
+        }
+        self.get_raw_note(id)
+    }
+
     pub fn delete_note(&self, id: &str) -> Result<(), AppError> {
         let conn = self
             .conn
@@ -478,6 +589,62 @@ impl Database {
             return Err(AppError::NotFound(format!("Note {id}")));
         }
         Ok(())
+    }
+
+    /// Empties unlocked trashed notes only so password/biometric-protected notes
+    /// cannot bypass per-note verification. Returns `(deleted_count, skipped_locked_count)`.
+    pub fn empty_unlocked_trash(&self) -> Result<(usize, usize), AppError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| AppError::Db("DB mutex poisoned".to_string()))?;
+        let skipped_locked: usize = conn.query_row(
+            "SELECT COUNT(*) FROM notes WHERE deleted_at IS NOT NULL AND is_encrypted != 0",
+            [],
+            |row| row.get::<_, i64>(0),
+        )? as usize;
+        let deleted = conn.execute(
+            "DELETE FROM notes WHERE deleted_at IS NOT NULL AND is_encrypted = 0",
+            [],
+        )?;
+        Ok((deleted, skipped_locked))
+    }
+
+    /// Permanently removes trashed notes whose `deleted_at` is older than `retention_days`.
+    /// Returns `(id, lock_mode)` pairs so callers can clean up OS keyring entries and DEK caches.
+    pub fn purge_expired_trash(&self, retention_days: i64) -> Result<Vec<(String, String)>, AppError> {
+        let cutoff = Utc::now() - Duration::days(retention_days);
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| AppError::Db("DB mutex poisoned".to_string()))?;
+
+        let mut stmt = conn.prepare(
+            "SELECT id, lock_mode, deleted_at FROM notes WHERE deleted_at IS NOT NULL",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        })?;
+
+        let mut expired = Vec::new();
+        for row in rows {
+            let (id, lock_mode, deleted_at_str) = row?;
+            if let Ok(parsed) = DateTime::parse_from_rfc3339(&deleted_at_str) {
+                if parsed.with_timezone(&Utc) <= cutoff {
+                    expired.push((id, lock_mode));
+                }
+            }
+        }
+        drop(stmt);
+
+        for (id, _) in &expired {
+            conn.execute("DELETE FROM notes WHERE id = ?1", params![id])?;
+        }
+        Ok(expired)
     }
 
     pub fn get_settings(&self) -> Result<AppSettings, AppError> {
@@ -671,5 +838,100 @@ mod tests {
         assert_eq!(updated.language, "bn");
         assert_eq!(updated.theme, "dark");
         assert_eq!(updated.last_selected_note_id, None);
+    }
+
+    #[test]
+    fn soft_delete_restore_and_permanent_delete_work() {
+        let db = Database::open_in_memory().expect("open db");
+        let n = db
+            .insert_plain_note("Temp", "<p>Body</p>", "butter", "sans", "md", false)
+            .expect("insert");
+
+        db.soft_delete_note(&n.id).expect("soft delete");
+        assert!(!db.list_raw_notes().expect("list active").iter().any(|r| r.id == n.id));
+        let trashed = db.list_trashed_raw_notes().expect("list trashed");
+        assert_eq!(trashed.len(), 1);
+        assert!(trashed[0].deleted_at.is_some());
+
+        let restored = db.restore_note(&n.id).expect("restore");
+        assert!(restored.deleted_at.is_none());
+        assert!(db.list_raw_notes().expect("list active").iter().any(|r| r.id == n.id));
+        assert!(db.list_trashed_raw_notes().expect("list trashed").is_empty());
+
+        db.soft_delete_note(&n.id).expect("soft delete again");
+        db.delete_note(&n.id).expect("permanent delete");
+        assert!(db.get_raw_note(&n.id).is_err());
+    }
+
+    #[test]
+    fn purge_expired_trash_only_removes_notes_older_than_30_days() {
+        let db = Database::open_in_memory().expect("open db");
+        let old_note = db
+            .insert_plain_note("Old", "<p>31d</p>", "butter", "sans", "md", false)
+            .expect("insert old");
+        let recent_note = db
+            .insert_plain_note("Recent", "<p>5d</p>", "sage", "sans", "md", false)
+            .expect("insert recent");
+
+        let old_ts = (Utc::now() - Duration::days(31)).to_rfc3339();
+        let recent_ts = (Utc::now() - Duration::days(5)).to_rfc3339();
+        {
+            let conn = db.conn.lock().unwrap();
+            conn.execute(
+                "UPDATE notes SET deleted_at = ?2 WHERE id = ?1",
+                params![&old_note.id, &old_ts],
+            )
+            .unwrap();
+            conn.execute(
+                "UPDATE notes SET deleted_at = ?2 WHERE id = ?1",
+                params![&recent_note.id, &recent_ts],
+            )
+            .unwrap();
+        }
+
+        let purged = db
+            .purge_expired_trash(TRASH_RETENTION_DAYS)
+            .expect("purge expired");
+        assert_eq!(purged.len(), 1);
+        assert_eq!(purged[0].0, old_note.id);
+        assert!(db.get_raw_note(&old_note.id).is_err());
+        assert!(db.get_raw_note(&recent_note.id).is_ok());
+    }
+
+    #[test]
+    fn empty_unlocked_trash_preserves_encrypted_notes() {
+        let db = Database::open_in_memory().expect("open db");
+        let plain_note = db
+            .insert_plain_note("Plain", "<p>Open</p>", "butter", "sans", "md", false)
+            .expect("insert plain");
+        let locked_note = db
+            .insert_plain_note("Locked", "<p>Secret</p>", "mist", "sans", "md", false)
+            .expect("insert locked");
+
+        let dek = generate_dek();
+        let (cipher, nonce) = encrypt_bytes(&dek, b"<p>Secret</p>").expect("enc");
+        let salt = [3u8; 16];
+        let wrapped = vec![9, 8, 7];
+        let dek_nonce = [4u8; 12];
+        db.set_note_encrypted_storage(
+            &locked_note.id,
+            "note_password",
+            &cipher,
+            &nonce,
+            Some(&wrapped),
+            Some(&dek_nonce),
+            Some(&salt),
+            None,
+        )
+        .expect("lock");
+
+        db.soft_delete_note(&plain_note.id).expect("trash plain");
+        db.soft_delete_note(&locked_note.id).expect("trash locked");
+
+        let (deleted_count, skipped_locked) = db.empty_unlocked_trash().expect("empty trash");
+        assert_eq!(deleted_count, 1);
+        assert_eq!(skipped_locked, 1);
+        assert!(db.get_raw_note(&plain_note.id).is_err());
+        assert!(db.get_raw_note(&locked_note.id).is_ok());
     }
 }

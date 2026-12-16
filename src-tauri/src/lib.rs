@@ -30,6 +30,14 @@ pub fn run() {
             let db = Database::open(&db_path)?;
             let security: Arc<dyn PlatformSecurity> = Arc::from(create_platform_security());
 
+            if let Ok(purged) = db.purge_expired_trash(core::db::TRASH_RETENTION_DAYS) {
+                for (id, lock_mode) in purged {
+                    if lock_mode == "device_biometric" {
+                        let _ = security.delete_note_dek(&id);
+                    }
+                }
+            }
+
             app.manage(AppState {
                 db,
                 security,
@@ -41,10 +49,15 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::notes::list_notes,
+            commands::notes::list_trashed_notes,
             commands::notes::get_note,
             commands::notes::create_note,
             commands::notes::update_note,
             commands::notes::delete_note,
+            commands::notes::restore_note,
+            commands::notes::permanently_delete_note,
+            commands::notes::empty_trash,
+            commands::notes::lock_all_notes,
             commands::notes::unlock_note,
             commands::notes::lock_note,
             commands::notes::set_note_lock,
