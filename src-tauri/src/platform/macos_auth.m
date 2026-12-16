@@ -12,9 +12,9 @@ int kagoz_authenticate_device_owner(const char *reason_utf8) {
 
         NSString *reason = reason_utf8 != NULL
             ? [NSString stringWithUTF8String:reason_utf8]
-            : @"Unlock your Kagoz note";
+            : @"Unlock your Chirkut note";
         if (reason == nil || [reason length] == 0) {
-            reason = @"Unlock your Kagoz note";
+            reason = @"Unlock your Chirkut note";
         }
 
         __block BOOL authSuccess = NO;

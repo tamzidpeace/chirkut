@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "desktop",
-  "description": "Desktop window management capability for Kagoz main and sticky windows",
+  "description": "Desktop window management capability for Chirkut main and sticky windows",
   "platforms": ["macOS", "linux", "windows"],
   "windows": ["main", "sticky-*"],
   "permissions": [

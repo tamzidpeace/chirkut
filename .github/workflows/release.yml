@@ -25,19 +25,19 @@ jobs:
           - platform: macos-latest
             target: aarch64-apple-darwin
             args: --target aarch64-apple-darwin --bundles app,dmg
-            artifact_name: kagoz-macos-arm64
+            artifact_name: chirkut-macos-arm64
           - platform: macos-latest
             target: x86_64-apple-darwin
             args: --target x86_64-apple-darwin --bundles app,dmg
-            artifact_name: kagoz-macos-x64
+            artifact_name: chirkut-macos-x64
           - platform: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             args: --bundles deb,appimage
-            artifact_name: kagoz-linux-x64
+            artifact_name: chirkut-linux-x64
           - platform: windows-latest
             target: x86_64-pc-windows-msvc
             args: --bundles nsis
-            artifact_name: kagoz-windows-x64
+            artifact_name: chirkut-windows-x64
 
     runs-on: ${{ matrix.platform }}
 
@@ -97,7 +97,7 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: 1
         with:
           tagName: ${{ inputs.tag_name || github.ref_name }}
-          releaseName: 'Kagoz ${{ inputs.tag_name || github.ref_name }}'
+          releaseName: 'Chirkut ${{ inputs.tag_name || github.ref_name }}'
           prerelease: true
           args: ${{ matrix.args }}
           uploadPlainBinary: false

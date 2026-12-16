@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default cross-platform capability for Kagoz main window",
+  "description": "Default cross-platform capability for Chirkut main window",
   "platforms": ["macOS", "linux", "windows", "android", "iOS"],
   "windows": ["main"],
   "permissions": [

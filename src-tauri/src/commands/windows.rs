@@ -47,7 +47,7 @@ pub fn open_sticky_window(app: AppHandle, note_id: String) -> Result<(), AppErro
 
     let url = WebviewUrl::App(format!("index.html?sticky={note_id}").into());
     let win = WebviewWindowBuilder::new(&app, &label, url)
-        .title("Kagoz Sticky")
+        .title("Chirkut Sticky")
         .inner_size(360.0, 420.0)
         .min_inner_size(280.0, 240.0)
         .decorations(false)

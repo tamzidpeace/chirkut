@@ -57,9 +57,9 @@ function createSeedNotes(): NoteRecord[] {
   return [
     {
       id: 'note-guide',
-      title: 'Kagoz — Workspace Guide',
+      title: 'Chirkut — Workspace Guide',
       content: `
-        <p>Welcome to <strong>Kagoz</strong> — an open-source, privacy-first sticky notes workspace built for desktop &amp; mobile.</p>
+        <p>Welcome to <strong>Chirkut</strong> — an open-source, privacy-first sticky notes workspace built for desktop &amp; mobile.</p>
         <h2>What you can test right now</h2>
         <ul data-type="taskList">
           <li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Switch paper tint &amp; typography (<code>Sans</code>, <code>Serif</code>, <code>Mono</code>, <code>Hand</code>) per note</p></div></li>
@@ -82,7 +82,7 @@ function createSeedNotes(): NoteRecord[] {
       content: `
         <p>আজকের প্রোডাক্ট আর ভিডিওর কাজের নোট:</p>
         <ul data-type="taskList">
-          <li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Kagoz ইউআই প্রোটোটাইপ রিভিউ ও টেস্ট করা</p></div></li>
+          <li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Chirkut ইউআই প্রোটোটাইপ রিভিউ ও টেস্ট করা</p></div></li>
           <li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Tauri v2 + <code>rusqlite</code> WAL মোড ব্যাকএন্ড ডিজাইন ফাইনাল করা</p></div></li>
           <li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>অফিসে গিয়ে Linux Wayland সাপোর্ট ও প্যাকেজিং চেক করা</p></div></li>
         </ul>

@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Kagoz",
+  "productName": "Chirkut",
   "version": "0.1.0-beta.3",
   "identifier": "com.kagoz.notes",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Kagoz",
+        "title": "Chirkut",
         "width": 1120,
         "height": 760,
         "minWidth": 720,
@@ -30,7 +30,7 @@
     "active": true,
     "targets": "all",
     "category": "Productivity",
-    "shortDescription": "Privacy-first bilingual sticky notes",
+    "shortDescription": "Privacy-first trilingual sticky notes",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

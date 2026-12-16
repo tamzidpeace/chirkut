@@ -97,7 +97,7 @@ export interface Translations {
 }
 
 const en: Translations = {
-  appName: 'Kagoz',
+  appName: 'Chirkut',
   searchPlaceholder: 'Search notes…',
   newNote: 'New Note',
   showSidebar: 'Show sidebar',
@@ -189,7 +189,7 @@ const en: Translations = {
 };
 
 const bn: Translations = {
-  appName: 'কাগজ',
+  appName: 'চিরকুট',
   searchPlaceholder: 'নোট খুঁজুন…',
   newNote: 'নতুন নোট',
   showSidebar: 'সাইডবার দেখান',
@@ -281,7 +281,7 @@ const bn: Translations = {
 };
 
 const ar: Translations = {
-  appName: 'كاغذ',
+  appName: 'تشيركوت',
   searchPlaceholder: 'ابحث في الملاحظات…',
   newNote: 'ملاحظة جديدة',
   showSidebar: 'إظهار الشريط الجانبي',

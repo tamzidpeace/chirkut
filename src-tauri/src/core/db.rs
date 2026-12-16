@@ -128,7 +128,7 @@ impl Database {
             if count == 0 {
                 let now = Utc::now().to_rfc3339();
                 let welcome_id = "note-welcome";
-                let welcome_html = r#"<p>Welcome to <strong>Kagoz</strong> — your local-first, AES-256-GCM encrypted sticky notes workspace.</p><ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked"><span></span></label><div><p>All notes are stored locally in SQLite (WAL mode)</p></div></li><li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Click the <strong>Lock</strong> icon in the toolbar to protect any note with a password, Master Password, or Touch ID</p></div></li><li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Click <strong>Sticky</strong> to float this note in its own native window on your desktop</p></div></li></ul><blockquote>বাংলা ও ইংরেজি দুটো ভাষাতেই লিখতে পারেন — <code>EN / বাং</code> বাটনে ক্লিক করে ভাষা পরিবর্তন করুন।</blockquote>"#;
+                let welcome_html = r#"<p>Welcome to <strong>Chirkut</strong> — your local-first, AES-256-GCM encrypted sticky notes workspace.</p><ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked"><span></span></label><div><p>All notes are stored locally in SQLite (WAL mode)</p></div></li><li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Click the <strong>Lock</strong> icon in the toolbar to protect any note with a password, Master Password, or Touch ID</p></div></li><li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Click <strong>Sticky</strong> to float this note in its own native window on your desktop</p></div></li></ul><blockquote>বাংলা, ইংরেজি ও আরবি তিন ভাষাতেই লিখতে পারেন — <code>EN / বাং / عربي</code> বাটনে ক্লিক করে ভাষা পরিবর্তন করুন।</blockquote>"#;
 
                 conn.execute(
                     r#"
@@ -139,7 +139,7 @@ impl Database {
                     "#,
                     params![
                         welcome_id,
-                        "Welcome to Kagoz / কাগজে স্বাগতম",
+                        "Welcome to Chirkut / চিরকুটে স্বাগতম",
                         welcome_html,
                         &now,
                         &now

@@ -1,22 +1,22 @@
-# Kagoz (কাগজ)
+# Chirkut (চিরকুট)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: Beta](https://img.shields.io/badge/Release-v0.1.0--beta.3-orange.svg)](https://github.com/tamzidpeace/kagoz/releases/tag/v0.1.0-beta.3)
-[![Website](https://img.shields.io/badge/Website-tamzidpeace.github.io%2Fkagoz-c8541e.svg)](https://tamzidpeace.github.io/kagoz/)
+[![Release: Beta](https://img.shields.io/badge/Release-v0.1.0--beta.3-orange.svg)](https://github.com/tamzidpeace/chirkut/releases/tag/v0.1.0-beta.3)
+[![Website](https://img.shields.io/badge/Website-tamzidpeace.github.io%2Fchirkut-c8541e.svg)](https://tamzidpeace.github.io/chirkut/)
 
-Visit the project website at [tamzidpeace.github.io/kagoz](https://tamzidpeace.github.io/kagoz/) (available in [English](https://tamzidpeace.github.io/kagoz/), [বাংলা](https://tamzidpeace.github.io/kagoz/bn/), and [العربية](https://tamzidpeace.github.io/kagoz/ar/)).
+Visit the project website at [tamzidpeace.github.io/chirkut](https://tamzidpeace.github.io/chirkut/) (available in [English](https://tamzidpeace.github.io/chirkut/), [বাংলা](https://tamzidpeace.github.io/chirkut/bn/), and [العربية](https://tamzidpeace.github.io/chirkut/ar/)).
 
-Kagoz is a free, open-source sticky notes app for macOS, Linux, Windows, and Android built with Tauri v2, Rust, React, TypeScript, Tailwind CSS v4, and SQLite.
+Chirkut is a free, open-source sticky notes app for macOS, Linux, Windows, and Android built with Tauri v2, Rust, React, TypeScript, Tailwind CSS v4, and SQLite.
 
-Most free sticky note apps give you plain text boxes without encryption, rich formatting, or builds outside one OS. Full note-taking apps, on the other hand, rarely let you pin borderless sticky notes above other windows or put encryption and cross-platform access behind paid plans. Kagoz brings floating always-on-top sticky windows, per-note AES-256-GCM encryption, rich text editing, customizable paper themes, and native English, Bengali, and Arabic support (with RTL layout) together in one MIT-licensed app.
+Most free sticky note apps give you plain text boxes without encryption, rich formatting, or builds outside one OS. Full note-taking apps rarely let you pin borderless sticky notes above other windows, or they put encryption and cross-platform access behind paid plans. Chirkut brings floating always-on-top sticky windows, per-note AES-256-GCM encryption, rich text editing, customizable paper themes, and native English, Bengali, and Arabic support (with RTL layout) together in one MIT-licensed app.
 
-All notes stay in a local SQLite database today with no account required and no telemetry. Optional encrypted cloud sync across devices is planned for future releases.
+All notes stay in a local SQLite database today with no account required and no telemetry. iOS support and optional end-to-end encrypted cloud sync across devices are planned when needed.
 
 ## Screenshots
 
 | Light workspace (English and বাংলা) | Dark mode and floating sticky note |
 | :---: | :---: |
-| ![Kagoz Light Workspace](docs/screenshots/kagoz-light.png) | ![Kagoz Dark Mode with Floating Sticky](docs/screenshots/kagoz-dark-sticky.png) |
+| ![Chirkut Light Workspace](docs/screenshots/kagoz-light.png) | ![Chirkut Dark Mode with Floating Sticky](docs/screenshots/kagoz-dark-sticky.png) |
 
 ## Features
 
@@ -54,8 +54,11 @@ Notes live in a local SQLite database running in WAL mode with zero telemetry an
 | --- | --- | --- |
 | New Note | `⌘N` | `Ctrl+N` |
 | Search Notes | `⌘K` | `Ctrl+K` |
+| Toggle Sidebar | `⌘\` | `Ctrl+\` |
 
 ## Platform support and installation
+
+Note: the current `v0.1.0-beta.3` installers were built before the rename and still use the `Kagoz_` filename prefix (and `Kagoz.app` on macOS). Upcoming releases will switch installer filenames to `Chirkut_`.
 
 | Platform | Packages | Sticky mode | Unlock modes |
 | --- | --- | --- | --- |
@@ -66,10 +69,10 @@ Notes live in a local SQLite database running in WAL mode with zero telemetry an
 
 ### macOS (Apple Silicon and Intel)
 
-1. Download the `.dmg` matching your Mac from [Releases (`v0.1.0-beta.3`)](https://github.com/tamzidpeace/kagoz/releases/tag/v0.1.0-beta.3):
+1. Download the `.dmg` matching your Mac from [Releases (`v0.1.0-beta.3`)](https://github.com/tamzidpeace/chirkut/releases/tag/v0.1.0-beta.3):
    - Apple Silicon (`M1` to `M4`): `Kagoz_0.1.0-beta.3_aarch64.dmg`
    - Intel (`x86_64`): `Kagoz_0.1.0-beta.3_x64.dmg`
-2. Open the `.dmg` and drag Kagoz into your Applications folder.
+2. Open the `.dmg` and drag the app into your Applications folder.
 3. First-launch Gatekeeper step (macOS 15+): this beta build is ad-hoc signed without an Apple Developer ID certificate, so macOS blocks the first launch with an unidentified developer warning. On macOS 15 and later, right-clicking to open no longer bypasses Gatekeeper. Use either option below after copying the app to Applications:
    - Run this command in Terminal:
      ```bash
@@ -77,11 +80,11 @@ Notes live in a local SQLite database running in WAL mode with zero telemetry an
      ```
    - Or open System Settings, go to Privacy & Security, scroll down, and click Open Anyway next to the notice for `Kagoz.app`.
 
-After the first launch, Kagoz opens normally.
+After the first launch, the app opens normally.
 
 ### Linux desktop
 
-1. Download the package matching your distribution from [Releases (`v0.1.0-beta.3`)](https://github.com/tamzidpeace/kagoz/releases/tag/v0.1.0-beta.3):
+1. Download the package matching your distribution from [Releases (`v0.1.0-beta.3`)](https://github.com/tamzidpeace/chirkut/releases/tag/v0.1.0-beta.3):
    - Debian, Ubuntu, Pop!_OS, or Mint (`.deb`):
      ```bash
      sudo apt install ./Kagoz_0.1.0-beta.3_amd64.deb
@@ -95,11 +98,11 @@ After the first launch, Kagoz opens normally.
 
 ### Windows
 
-Download `Kagoz_0.1.0-beta.3_x64-setup.exe` from the [latest release](https://github.com/tamzidpeace/kagoz/releases/latest) and run the installer. Because the installer is not code-signed yet, Windows SmartScreen may show a warning; click More info, then Run anyway. The Windows backend uses SQLite encryption, Windows Credential Manager (`keyring`), App Master Password, and Per-Note Password. Windows Hello unlock is planned next.
+Download `Kagoz_0.1.0-beta.3_x64-setup.exe` from the [latest release](https://github.com/tamzidpeace/chirkut/releases/latest) and run the installer. Because the installer is not code-signed yet, Windows SmartScreen may show a warning; click More info, then Run anyway. The Windows backend uses SQLite encryption, Windows Credential Manager (`keyring`), App Master Password, and Per-Note Password. Windows Hello unlock is planned next.
 
 ### Android
 
-1. Download `Kagoz_0.1.0-beta.3_android-arm64.apk` from [Releases (`v0.1.0-beta.3`)](https://github.com/tamzidpeace/kagoz/releases/tag/v0.1.0-beta.3).
+1. Download `Kagoz_0.1.0-beta.3_android-arm64.apk` from [Releases (`v0.1.0-beta.3`)](https://github.com/tamzidpeace/chirkut/releases/tag/v0.1.0-beta.3).
 2. Transfer or open the file on your Android device and allow Install unknown apps if prompted.
 3. Android runs in a single-window responsive layout with App Master Password and Per-Note Password encryption. Hardware Android Keystore biometric unlock is planned next.
 
@@ -156,7 +159,8 @@ pnpm run typecheck && pnpm build
 - [x] `v0.1.0-beta.2`: Cross-platform release adding Linux Desktop (`amd64` `.deb` and `.AppImage`), updated macOS Intel and Apple Silicon `.dmg`, Windows `.exe`, and Android (`arm64`) `.apk`
 - [x] `v0.1.0-beta.3`: Arabic (`ar`) language with RTL layout and trilingual SEO website on GitHub Pages (`site/`)
 - [ ] Native hardware biometrics: Android Keystore biometric unlock and Windows Hello (WinRT)
-- [ ] Cloud sync: optional encrypted sync across desktop and mobile, keeping local SQLite storage as the default
+- [ ] iOS and iPadOS app: Touch ID / Face ID unlock via Keychain, when needed
+- [ ] Cloud sync: optional end-to-end encrypted sync across desktop and mobile when needed, keeping local SQLite storage as the default
 - [ ] Android release signing: dedicated release keystore for Play Store distribution and clean upgrades
 
 ## License

@@ -329,7 +329,7 @@ pub async fn unlock_note(
         "device_biometric" => {
             let security = Arc::clone(&state.security);
             let reason = if raw.title.trim().is_empty() {
-                "Unlock encrypted Kagoz note".to_string()
+                "Unlock encrypted Chirkut note".to_string()
             } else {
                 format!("Unlock \"{}\"", raw.title.trim())
             };

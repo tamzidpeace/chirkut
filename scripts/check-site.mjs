@@ -4,9 +4,9 @@ import path from 'node:path';
 
 const SITE = path.resolve('site');
 const PAGES = [
-  { file: 'index.html', dir: 'ltr', lang: 'en', canonical: 'https://tamzidpeace.github.io/kagoz/' },
-  { file: 'bn/index.html', dir: 'ltr', lang: 'bn', canonical: 'https://tamzidpeace.github.io/kagoz/bn/' },
-  { file: 'ar/index.html', dir: 'rtl', lang: 'ar', canonical: 'https://tamzidpeace.github.io/kagoz/ar/' },
+  { file: 'index.html', dir: 'ltr', lang: 'en', canonical: 'https://tamzidpeace.github.io/chirkut/' },
+  { file: 'bn/index.html', dir: 'ltr', lang: 'bn', canonical: 'https://tamzidpeace.github.io/chirkut/bn/' },
+  { file: 'ar/index.html', dir: 'rtl', lang: 'ar', canonical: 'https://tamzidpeace.github.io/chirkut/ar/' },
 ];
 
 for (const page of PAGES) {
@@ -70,6 +70,6 @@ for (const page of PAGES) {
 }
 
 const robots = fs.readFileSync(robotsPath, 'utf8');
-assert.ok(robots.includes('https://tamzidpeace.github.io/kagoz/sitemap.xml'), 'robots.txt missing Sitemap');
+assert.ok(robots.includes('https://tamzidpeace.github.io/chirkut/sitemap.xml'), 'robots.txt missing Sitemap');
 
 console.log(`Site OK: verified ${PAGES.length} pages, hreflang alternates, assets, sitemap.xml, robots.txt`);

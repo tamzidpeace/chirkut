@@ -398,7 +398,7 @@ function MainApp() {
       }
 
       const ok = await platformAdapter.authenticateBiometric(
-        note.title || 'Kagoz'
+        note.title || 'Chirkut'
       );
       if (ok) {
         setUnlockedNoteIds((prev) => {

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://tamzidpeace.github.io/kagoz/sitemap.xml
+Sitemap: https://tamzidpeace.github.io/chirkut/sitemap.xml

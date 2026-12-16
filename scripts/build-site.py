@@ -11,8 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
-BASE = "https://tamzidpeace.github.io/kagoz/"
-REPO = "https://github.com/tamzidpeace/kagoz"
+BASE = "https://tamzidpeace.github.io/chirkut/"
+REPO = "https://github.com/tamzidpeace/chirkut"
 RELEASES = REPO + "/releases/latest"
 VERSION = "0.1.0-beta.3"
 FONTS = (

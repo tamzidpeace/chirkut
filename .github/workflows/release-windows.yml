@@ -35,7 +35,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ inputs.tag_name }}
-          releaseName: 'Kagoz ${{ inputs.tag_name }}'
+          releaseName: 'Chirkut ${{ inputs.tag_name }}'
           prerelease: true
           args: --bundles nsis
           uploadPlainBinary: false
