@@ -1,7 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
+  ArrowUpCircle,
   Check,
+  Download,
+  ExternalLink,
   Fingerprint,
   Keyboard,
   Lock,
@@ -10,6 +13,7 @@ import {
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
+  RefreshCw,
   RotateCcw,
   Settings,
   ShieldCheck,
@@ -17,6 +21,11 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { AppLanguage, AppSettings } from '../types/note';
+import type {
+  AvailableUpdateInfo,
+  UpdateProgress,
+  UpdateStatus,
+} from '../lib/updater';
 import { DICTIONARY, isRtl, toArabicDigits, toBengaliDigits } from '../lib/i18n';
 import {
   FONT_FAMILIES,
@@ -48,6 +57,13 @@ interface SettingsPageProps {
   onOpenTrash: () => void;
   onResetDemo: () => Promise<void>;
   onBackToNotes: () => void;
+  appVersion: string;
+  updateStatus: UpdateStatus;
+  availableUpdate: AvailableUpdateInfo | null;
+  updateProgress: UpdateProgress;
+  updateError: string | null;
+  onCheckForUpdates: () => Promise<void>;
+  onInstallUpdate: () => Promise<void>;
 }
 
 export function SettingsPage({
@@ -62,6 +78,13 @@ export function SettingsPage({
   onOpenTrash,
   onResetDemo,
   onBackToNotes,
+  appVersion,
+  updateStatus,
+  availableUpdate,
+  updateProgress,
+  updateError,
+  onCheckForUpdates,
+  onInstallUpdate,
 }: SettingsPageProps) {
   const language = settings.language;
   const t = DICTIONARY[language];
@@ -598,7 +621,125 @@ export function SettingsPage({
             </section>
           )}
 
-          {/* 6. About */}
+          {/* 6. App Updates */}
+          <section className="rounded-2xl border border-stone-200/90 bg-white/85 p-5 shadow-xs dark:border-stone-800 dark:bg-stone-900/75">
+            <div className="mb-3 flex items-center gap-2.5">
+              <ArrowUpCircle className="h-4 w-4 text-stone-500 dark:text-stone-400" />
+              <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                {t.settingsUpdatesSection}
+              </h2>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1">
+                  <div className="text-xs text-stone-700 dark:text-stone-200">
+                    <strong>{t.settingsVersionLabel}:</strong>{' '}
+                    <span dir="ltr" className="font-mono">
+                      v{appVersion}
+                    </span>
+                  </div>
+                  <p className="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+                    {t.updateAutoNote}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={
+                      updateStatus === 'checking' ||
+                      updateStatus === 'downloading' ||
+                      updateStatus === 'ready'
+                    }
+                    onClick={() => void onCheckForUpdates()}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-100 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700 cursor-pointer"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${
+                        updateStatus === 'checking' ? 'animate-spin' : ''
+                      }`}
+                    />
+                    <span>{t.settingsCheckUpdates}</span>
+                  </button>
+
+                  {availableUpdate &&
+                    updateStatus !== 'downloading' &&
+                    updateStatus !== 'ready' &&
+                    (availableUpdate.canAutoInstall ? (
+                      <button
+                        type="button"
+                        onClick={() => void onInstallUpdate()}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>{t.updateInstallRestart}</span>
+                      </button>
+                    ) : (
+                      <a
+                        href={availableUpdate.downloadUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white"
+                      >
+                        <span>{t.updateDownloadRelease}</span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    ))}
+                </div>
+              </div>
+
+              {updateStatus === 'checking' && (
+                <p className="text-xs text-stone-500 dark:text-stone-400">
+                  {t.updateChecking}
+                </p>
+              )}
+
+              {updateStatus === 'up-to-date' && (
+                <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  {t.updateUpToDate}
+                </p>
+              )}
+
+              {updateStatus === 'available' && availableUpdate && (
+                <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                  {t.updateAvailableTitle}: v{availableUpdate.version}
+                </p>
+              )}
+
+              {updateStatus === 'downloading' && (
+                <div className="space-y-1.5">
+                  <p className="text-xs text-stone-600 dark:text-stone-300">
+                    {t.updateDownloading}
+                    {updateProgress.percent !== null
+                      ? ` (${updateProgress.percent}%)`
+                      : ''}
+                  </p>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700">
+                    <div
+                      className="h-full rounded-full bg-stone-900 transition-all duration-200 dark:bg-amber-400"
+                      style={{ width: `${updateProgress.percent ?? 20}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {updateStatus === 'ready' && (
+                <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  {t.updateRestarting}
+                </p>
+              )}
+
+              {updateStatus === 'error' && (
+                <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                  {t.updateError}
+                  {updateError ? ` (${updateError})` : ''}
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* 7. About */}
           <section className="rounded-2xl border border-stone-200/90 bg-white/85 p-5 shadow-xs dark:border-stone-800 dark:bg-stone-900/75">
             <h2 className="mb-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
               {t.settingsAboutSection}
@@ -608,7 +749,8 @@ export function SettingsPage({
             </p>
             <div className="mt-3 flex flex-wrap gap-4 text-xs text-stone-600 dark:text-stone-300">
               <span>
-                <strong>{t.settingsVersionLabel}:</strong> 0.1.0-beta.4
+                <strong>{t.settingsVersionLabel}:</strong>{' '}
+                <span dir="ltr">{appVersion}</span>
               </span>
               <span>
                 <strong>{t.settingsLicenseLabel}:</strong> MIT

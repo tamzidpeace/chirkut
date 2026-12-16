@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
+import type { Update } from '@tauri-apps/plugin-updater';
 import type {
   AppLanguage,
   AppSettings,
@@ -19,10 +20,20 @@ import {
 } from './lib/platform';
 import { isTauriRuntime } from './lib/runtime';
 import { languageDir } from './lib/i18n';
+import {
+  CURRENT_APP_VERSION,
+  checkForAppUpdate,
+  getCurrentAppVersion,
+  installNativeUpdate,
+  type AvailableUpdateInfo,
+  type UpdateProgress,
+  type UpdateStatus,
+} from './lib/updater';
 import { Sidebar } from './components/Sidebar';
 import { EditorPane } from './components/EditorPane';
 import { TrashView } from './components/TrashView';
 import { SettingsPage } from './components/SettingsPage';
+import { UpdateBanner } from './components/UpdateBanner';
 import { PopoutStickyWindow } from './components/PopoutStickyWindow';
 import { NativeStickyWindow } from './components/NativeStickyWindow';
 
@@ -63,6 +74,19 @@ function MainApp() {
       return true;
     }
   });
+  const [appVersion, setAppVersion] = useState<string>(CURRENT_APP_VERSION);
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>('idle');
+  const [availableUpdate, setAvailableUpdate] =
+    useState<AvailableUpdateInfo | null>(null);
+  const [updateProgress, setUpdateProgress] = useState<UpdateProgress>({
+    downloadedBytes: 0,
+    totalBytes: null,
+    percent: null,
+  });
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+  const nativeUpdateRef = useRef<Update | null>(null);
+  const initialUpdateCheckRanRef = useRef(false);
 
   const nextZIndexRef = useRef(40);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -101,7 +125,76 @@ function MainApp() {
 
   useEffect(() => {
     void loadInitialData();
+    void getCurrentAppVersion().then(setAppVersion);
   }, [loadInitialData]);
+
+  const runUpdateCheck = useCallback(
+    async (silent: boolean, targetPlatform: PlatformInfo) => {
+      if (!silent) {
+        setUpdateStatus('checking');
+        setUpdateError(null);
+      }
+
+      const result = await checkForAppUpdate(targetPlatform);
+      if (result.status === 'available') {
+        if (nativeUpdateRef.current && nativeUpdateRef.current !== result.nativeUpdate) {
+          void nativeUpdateRef.current.close().catch(() => {});
+        }
+        nativeUpdateRef.current = result.nativeUpdate ?? null;
+        setAvailableUpdate(result.info);
+        setUpdateStatus('available');
+        setUpdateDismissed(false);
+        setUpdateError(null);
+      } else if (result.status === 'up-to-date') {
+        if (!silent) {
+          setAvailableUpdate(null);
+          setUpdateStatus('up-to-date');
+        }
+      } else {
+        if (!silent) {
+          setUpdateError(result.message);
+          setUpdateStatus('error');
+        }
+      }
+    },
+    []
+  );
+
+  // Silent background check once after initial data loads
+  const isInitialLoaded = settings !== null;
+  useEffect(() => {
+    if (!isInitialLoaded || initialUpdateCheckRanRef.current) return;
+    initialUpdateCheckRanRef.current = true;
+    const timer = window.setTimeout(() => {
+      void runUpdateCheck(true, platformInfo);
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [isInitialLoaded, platformInfo, runUpdateCheck]);
+
+  const handleCheckForUpdates = useCallback(async () => {
+    await runUpdateCheck(false, platformInfo);
+  }, [platformInfo, runUpdateCheck]);
+
+  const handleInstallUpdate = useCallback(async () => {
+    const updateObj = nativeUpdateRef.current;
+    if (!updateObj) return;
+
+    setUpdateStatus('downloading');
+    setUpdateError(null);
+    setUpdateProgress({ downloadedBytes: 0, totalBytes: null, percent: null });
+
+    try {
+      await installNativeUpdate(updateObj, (progress) => {
+        setUpdateProgress(progress);
+        if (progress.percent === 100) {
+          setUpdateStatus('ready');
+        }
+      });
+    } catch (err) {
+      setUpdateError(err instanceof Error ? err.message : 'Update failed');
+      setUpdateStatus('error');
+    }
+  }, []);
 
   // Subscribe to cross-window Tauri events when running inside native shell
   useEffect(() => {
@@ -643,6 +736,13 @@ function MainApp() {
           onOpenTrash={() => setActiveView('trash')}
           onResetDemo={handleResetDemo}
           onBackToNotes={() => setActiveView('editor')}
+          appVersion={appVersion}
+          updateStatus={updateStatus}
+          availableUpdate={availableUpdate}
+          updateProgress={updateProgress}
+          updateError={updateError}
+          onCheckForUpdates={handleCheckForUpdates}
+          onInstallUpdate={handleInstallUpdate}
         />
       ) : (
         <EditorPane
@@ -722,6 +822,15 @@ function MainApp() {
             />
           );
         })}
+      <UpdateBanner
+        language={settings.language}
+        status={updateStatus}
+        availableUpdate={availableUpdate}
+        progress={updateProgress}
+        dismissed={updateDismissed}
+        onInstallUpdate={() => void handleInstallUpdate()}
+        onDismiss={() => setUpdateDismissed(true)}
+      />
     </div>
   );
 }

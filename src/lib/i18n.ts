@@ -157,6 +157,19 @@ export interface Translations {
   settingsVersionLabel: string;
   settingsLicenseLabel: string;
   settingsLocalFirstDesc: string;
+  // App updates
+  settingsUpdatesSection: string;
+  settingsCheckUpdates: string;
+  updateChecking: string;
+  updateUpToDate: string;
+  updateAvailableTitle: string;
+  updateInstallRestart: string;
+  updateDownloadRelease: string;
+  updateDownloading: string;
+  updateRestarting: string;
+  updateError: string;
+  updateDismiss: string;
+  updateAutoNote: string;
 }
 
 const en: Translations = {
@@ -309,6 +322,18 @@ const en: Translations = {
   settingsVersionLabel: 'Version',
   settingsLicenseLabel: 'License',
   settingsLocalFirstDesc: 'Local-first SQLite storage with AES-256-GCM + Argon2id per-note encryption and zero telemetry.',
+  settingsUpdatesSection: 'App Updates',
+  settingsCheckUpdates: 'Check for updates',
+  updateChecking: 'Checking for updates…',
+  updateUpToDate: 'You are on the latest version.',
+  updateAvailableTitle: 'Update available',
+  updateInstallRestart: 'Update & Restart',
+  updateDownloadRelease: 'Download release',
+  updateDownloading: 'Downloading update…',
+  updateRestarting: 'Installing & restarting…',
+  updateError: 'Could not check for updates.',
+  updateDismiss: 'Later',
+  updateAutoNote: 'Desktop builds (macOS, Windows, Linux AppImage) update directly in-app; Android and .deb link to GitHub Releases.',
 };
 
 const bn: Translations = {
@@ -461,6 +486,18 @@ const bn: Translations = {
   settingsVersionLabel: 'ভার্সন',
   settingsLicenseLabel: 'লাইসেন্স',
   settingsLocalFirstDesc: 'লোকাল-ফার্স্ট SQLite স্টোরেজ, AES-256-GCM + Argon2id এনক্রিপশন এবং শূন্য টেলিমেট্রি।',
+  settingsUpdatesSection: 'অ্যাপ আপডেট',
+  settingsCheckUpdates: 'আপডেট চেক করুন',
+  updateChecking: 'আপডেট খোঁজা হচ্ছে…',
+  updateUpToDate: 'আপনার অ্যাপটি সর্বশেষ ভার্সনে আছে।',
+  updateAvailableTitle: 'নতুন আপডেট পাওয়া গেছে',
+  updateInstallRestart: 'আপডেট ও রিস্টার্ট',
+  updateDownloadRelease: 'রিলিজ ডাউনলোড করুন',
+  updateDownloading: 'আপডেট ডাউনলোড হচ্ছে…',
+  updateRestarting: 'ইনস্টল ও রিস্টার্ট হচ্ছে…',
+  updateError: 'আপডেট চেক করা যায়নি।',
+  updateDismiss: 'পরে',
+  updateAutoNote: 'ডেক্সটপ বিল্ড (macOS, Windows, Linux AppImage) সরাসরি অ্যাপের ভেতর থেকে আপডেট হয়; Android ও .deb এর জন্য GitHub Releases লিংক খোলে।',
 };
 
 const ar: Translations = {
@@ -613,6 +650,18 @@ const ar: Translations = {
   settingsVersionLabel: 'الإصدار',
   settingsLicenseLabel: 'الترخيص',
   settingsLocalFirstDesc: 'تخزين محلي في SQLite مع تشفير AES-256-GCM وArgon2id بدون أي تتبع.',
+  settingsUpdatesSection: 'تحديثات التطبيق',
+  settingsCheckUpdates: 'التحقق من التحديثات',
+  updateChecking: 'جارٍ البحث عن تحديثات…',
+  updateUpToDate: 'تستخدم أحدث إصدار متاح.',
+  updateAvailableTitle: 'يتوفر تحديث جديد',
+  updateInstallRestart: 'تحديث وإعادة التشغيل',
+  updateDownloadRelease: 'تنزيل الإصدار',
+  updateDownloading: 'جارٍ تنزيل التحديث…',
+  updateRestarting: 'جارٍ التثبيت وإعادة التشغيل…',
+  updateError: 'تعذّر التحقق من التحديثات.',
+  updateDismiss: 'لاحقًا',
+  updateAutoNote: 'إصدارات سطح المكتب (macOS وWindows وLinux AppImage) تتحدّث مباشرة داخل التطبيق؛ أما Android و.deb فتفتح صفحة GitHub Releases.',
 };
 
 export const DICTIONARY: Record<AppLanguage, Translations> = { en, bn, ar };
