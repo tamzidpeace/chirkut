@@ -61,7 +61,7 @@ Notes live in a local SQLite database running in WAL mode with zero telemetry an
 | --- | --- | --- | --- |
 | macOS (`aarch64`, `x86_64`) | `Kagoz_0.1.0-beta.3_aarch64.dmg`, `Kagoz_0.1.0-beta.3_x64.dmg` | Floating always-on-top windows | Touch ID + Keychain, Master Password, Per-Note Password |
 | Linux (`amd64`) | `Kagoz_0.1.0-beta.3_amd64.deb`, `Kagoz_0.1.0-beta.3_amd64.AppImage` | Floating always-on-top windows | Polkit (`pkexec`) + Secret Service, Master Password, Per-Note Password |
-| Windows (`x86_64`) | `Kagoz_0.1.0_x64-setup.exe` | Floating always-on-top windows | Credential Manager + Master Password, Per-Note Password |
+| Windows (`x86_64`) | `Kagoz_0.1.0-beta.3_x64-setup.exe` | Floating always-on-top windows | Credential Manager + Master Password, Per-Note Password |
 | Android (`arm64-v8a`) | `Kagoz_0.1.0-beta.3_android-arm64.apk` | Single-window responsive layout | Master Password, Per-Note Password |
 
 ### macOS (Apple Silicon and Intel)
@@ -95,7 +95,7 @@ After the first launch, Kagoz opens normally.
 
 ### Windows
 
-Download `Kagoz_0.1.0_x64-setup.exe` from the [latest release](https://github.com/tamzidpeace/kagoz/releases/latest) and run the installer. The filename leaves off `beta.3` because NSIS strips pre-release suffixes. Because the installer is not code-signed yet, Windows SmartScreen may show a warning; click More info, then Run anyway. The Windows backend uses SQLite encryption, Windows Credential Manager (`keyring`), App Master Password, and Per-Note Password. Windows Hello unlock is planned next.
+Download `Kagoz_0.1.0-beta.3_x64-setup.exe` from the [latest release](https://github.com/tamzidpeace/kagoz/releases/latest) and run the installer. Because the installer is not code-signed yet, Windows SmartScreen may show a warning; click More info, then Run anyway. The Windows backend uses SQLite encryption, Windows Credential Manager (`keyring`), App Master Password, and Per-Note Password. Windows Hello unlock is planned next.
 
 ### Android
 
