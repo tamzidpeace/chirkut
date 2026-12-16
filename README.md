@@ -79,7 +79,7 @@ It gives you a calm paper-inspired workspace for organizing notes, popping any n
 
 ### Windows (`x86_64`)
 
-- **Coming soon (via GitHub Actions):** Windows backend supports SQLite encryption + Windows Credential Manager (`keyring`), Master Password, and Per-Note Password. CI packaging (`.exe` NSIS / `.msi`) is configured in `.github/workflows/release.yml` (Windows Hello WinRT unlock is planned next).
+- Download `Kagoz_0.1.0_x64-setup.exe` from the [latest release](https://github.com/tamzidpeace/kagoz/releases/latest) and run it. The installer is not code-signed, so SmartScreen may warn: click **More info → Run anyway**. Windows backend uses SQLite encryption + Windows Credential Manager (`keyring`), Master Password and Per-Note Password. Windows Hello unlock is planned next.
 
 ### Checksum Verification
 
@@ -113,7 +113,7 @@ pnpm tauri dev
 # Build production desktop bundles
 pnpm tauri build --bundles app,dmg          # macOS
 pnpm tauri build --bundles deb,appimage     # Linux
-pnpm tauri build --bundles nsis,msi         # Windows
+pnpm tauri build --bundles nsis         # Windows
 
 # Initialize & build Android APK
 pnpm tauri android init
@@ -136,7 +136,7 @@ pnpm run typecheck && pnpm build
 
 - [x] **v0.1.0-beta.1** — macOS Intel (`x86_64`), Apple Silicon (`aarch64`), and Android (`arm64`) beta builds
 - [x] **v0.1.0-beta.2** — Cross-platform release adding Linux Desktop (`amd64` `.deb` & `.AppImage`), updated macOS Intel + Apple Silicon `.dmg`, and Android (`arm64`) `.apk`
-- [ ] **Windows `.exe`/`.msi` release binaries** — Built natively via CI (`.github/workflows/release.yml`) / Windows host
+- [x] **Windows `.exe` installer** — Built via CI (`.github/workflows/release-windows.yml`)
 - [ ] **Android Keystore + Windows Hello** — Native hardware biometric providers on Android and Windows
 
 ---
