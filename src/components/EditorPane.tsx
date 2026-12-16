@@ -14,6 +14,8 @@ import {
   LockOpen,
   Menu,
   Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pin,
   Strikethrough,
   Trash2,
@@ -25,7 +27,7 @@ import type {
   AppTheme,
   NoteRecord,
 } from '../types/note';
-import { DICTIONARY, formatRelativeTime } from '../lib/i18n';
+import { DICTIONARY, formatRelativeTime, isRtl } from '../lib/i18n';
 import {
   FONT_FAMILIES,
   FONT_FAMILY_ORDER,
@@ -49,6 +51,8 @@ interface EditorPaneProps {
   platformInfo?: PlatformInfo;
   isLocked: boolean;
   isPoppedOut: boolean;
+  desktopSidebarOpen: boolean;
+  onToggleDesktopSidebar: () => void;
   onOpenMobileSidebar: () => void;
   onUpdateNote: (patch: NotePatch) => void;
   onDeleteNote: (id: string) => void;
@@ -67,6 +71,8 @@ export function EditorPane({
   platformInfo = DEFAULT_PLATFORM_INFO,
   isLocked,
   isPoppedOut,
+  desktopSidebarOpen,
+  onToggleDesktopSidebar,
   onOpenMobileSidebar,
   onUpdateNote,
   onDeleteNote,
@@ -78,6 +84,16 @@ export function EditorPane({
   onCreateNote,
 }: EditorPaneProps) {
   const t = DICTIONARY[language];
+  const isTauri = isTauriRuntime();
+  const isMacTauri = isTauri && platformInfo.os === 'macos';
+  const showShortcutHints = !platformInfo.isMobile;
+  const modKeyLabel = platformInfo.os === 'macos' || !isTauri ? '⌘' : 'Ctrl+';
+  const sidebarToggleLabel = desktopSidebarOpen ? t.hideSidebar : t.showSidebar;
+  const sidebarToggleTitle = showShortcutHints
+    ? `${sidebarToggleLabel} (${modKeyLabel}\\)`
+    : sidebarToggleLabel;
+  const reserveMacTrafficLights =
+    isMacTauri && !desktopSidebarOpen && !isRtl(language);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [, setEditorTick] = useState(0);
   const [openPopover, setOpenPopover] = useState<'color' | 'font' | null>(null);
@@ -128,6 +144,17 @@ export function EditorPane({
         >
           {t.notesSection}
         </button>
+        {!desktopSidebarOpen && (
+          <button
+            type="button"
+            onClick={onToggleDesktopSidebar}
+            title={sidebarToggleTitle}
+            className="mb-4 hidden md:inline-flex items-center gap-1.5 rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-600 transition hover:bg-black/5 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-white/10 cursor-pointer"
+          >
+            <PanelLeftOpen className="h-3.5 w-3.5 rtl:scale-x-[-1]" />
+            <span>{t.showSidebar}</span>
+          </button>
+        )}
         <p className="text-sm text-stone-500 dark:text-stone-400">
           {t.noNotesYet}
         </p>
@@ -169,15 +196,19 @@ export function EditorPane({
     >
       {/* Whisper-quiet top bar (Obvious-inspired) */}
       <header
-        data-tauri-drag-region={isTauriRuntime() && !platformInfo.isMobile ? true : undefined}
-        className={`relative z-20 flex shrink-0 items-center justify-between px-4 sm:px-6 ${
+        data-tauri-drag-region={isTauri && !platformInfo.isMobile ? true : undefined}
+        className={`relative z-20 flex shrink-0 items-center justify-between ${
+          reserveMacTrafficLights
+            ? 'pe-4 ps-4 sm:pe-6 sm:ps-6 md:pl-20'
+            : 'px-4 sm:px-6'
+        } ${
           platformInfo.isMobile
             ? 'min-h-13 pt-[env(safe-area-inset-top)]'
             : 'h-13'
         }`}
       >
         <div
-          data-tauri-drag-region={isTauriRuntime() && !platformInfo.isMobile ? true : undefined}
+          data-tauri-drag-region={isTauri && !platformInfo.isMobile ? true : undefined}
           className="flex flex-1 items-center gap-2"
         >
           <button
@@ -186,6 +217,21 @@ export function EditorPane({
             className="rounded-lg p-1.5 text-stone-600 hover:bg-black/5 md:hidden dark:text-stone-300 dark:hover:bg-white/10 cursor-pointer"
           >
             <Menu className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleDesktopSidebar}
+            title={sidebarToggleTitle}
+            aria-label={sidebarToggleLabel}
+            aria-expanded={desktopSidebarOpen}
+            className="hidden md:inline-flex rounded-lg p-1.5 text-stone-500 transition hover:bg-black/5 hover:text-stone-800 dark:text-stone-400 dark:hover:bg-white/10 dark:hover:text-stone-100 cursor-pointer"
+          >
+            {desktopSidebarOpen ? (
+              <PanelLeftClose className="h-4 w-4 rtl:scale-x-[-1]" />
+            ) : (
+              <PanelLeftOpen className="h-4 w-4 rtl:scale-x-[-1]" />
+            )}
           </button>
 
           <span className="hidden sm:inline-block text-xs text-stone-500/80 dark:text-stone-400/80">

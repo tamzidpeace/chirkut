@@ -23,6 +23,8 @@ import { EditorPane } from './components/EditorPane';
 import { PopoutStickyWindow } from './components/PopoutStickyWindow';
 import { NativeStickyWindow } from './components/NativeStickyWindow';
 
+const DESKTOP_SIDEBAR_STORAGE_KEY = 'kagoz.desktopSidebarOpen';
+
 function getStickyNoteIdFromQuery(): string | null {
   if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
@@ -47,6 +49,13 @@ function MainApp() {
     () => new Set()
   );
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(DESKTOP_SIDEBAR_STORAGE_KEY) !== 'false';
+    } catch {
+      return true;
+    }
+  });
 
   const nextZIndexRef = useRef(40);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -190,21 +199,48 @@ function MainApp() {
     await noteRepository.updateSettings({ lastSelectedNoteId: created.id });
   }, []);
 
-  // Global keyboard shortcuts: Cmd+K (search), Cmd+N (new note)
+  const handleToggleDesktopSidebar = useCallback(() => {
+    setDesktopSidebarOpen((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(DESKTOP_SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  // Global keyboard shortcuts: Cmd+K (search), Cmd+N (new note), Cmd+\ (toggle sidebar)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        searchInputRef.current?.focus();
-        searchInputRef.current?.select();
+        if (window.innerWidth < 768) {
+          setMobileSidebarOpen(true);
+        } else if (!desktopSidebarOpen) {
+          setDesktopSidebarOpen(true);
+          try {
+            window.localStorage.setItem(DESKTOP_SIDEBAR_STORAGE_KEY, 'true');
+          } catch {
+            // Ignore storage errors
+          }
+        }
+        window.requestAnimationFrame(() => {
+          searchInputRef.current?.focus();
+          searchInputRef.current?.select();
+        });
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
         e.preventDefault();
         void handleCreateNote();
+      } else if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+        e.preventDefault();
+        handleToggleDesktopSidebar();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleCreateNote]);
+  }, [desktopSidebarOpen, handleCreateNote, handleToggleDesktopSidebar]);
 
   const handleUpdateNote = useCallback(
     (id: string, patch: NotePatch) => {
@@ -485,6 +521,7 @@ function MainApp() {
         masterUnlocked={masterUnlocked}
         poppedOutIds={poppedOutIds}
         platformInfo={platformInfo}
+        desktopOpen={desktopSidebarOpen}
         mobileOpen={mobileSidebarOpen}
         onMobileClose={() => setMobileSidebarOpen(false)}
         searchInputRef={searchInputRef}
@@ -499,6 +536,8 @@ function MainApp() {
         isPoppedOut={
           selectedNote ? poppedOutIds.has(selectedNote.id) : false
         }
+        desktopSidebarOpen={desktopSidebarOpen}
+        onToggleDesktopSidebar={handleToggleDesktopSidebar}
         onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
         onUpdateNote={(patch) => {
           if (selectedNote) handleUpdateNote(selectedNote.id, patch);

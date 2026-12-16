@@ -4,6 +4,8 @@ export interface Translations {
   appName: string;
   searchPlaceholder: string;
   newNote: string;
+  showSidebar: string;
+  hideSidebar: string;
   pinnedSection: string;
   notesSection: string;
   noNotesMatch: string;
@@ -98,6 +100,8 @@ const en: Translations = {
   appName: 'Kagoz',
   searchPlaceholder: 'Search notes…',
   newNote: 'New Note',
+  showSidebar: 'Show sidebar',
+  hideSidebar: 'Hide sidebar',
   pinnedSection: 'Pinned',
   notesSection: 'Notes',
   noNotesMatch: 'No notes match your search.',
@@ -188,6 +192,8 @@ const bn: Translations = {
   appName: 'কাগজ',
   searchPlaceholder: 'নোট খুঁজুন…',
   newNote: 'নতুন নোট',
+  showSidebar: 'সাইডবার দেখান',
+  hideSidebar: 'সাইডবার লুকান',
   pinnedSection: 'পিন করা',
   notesSection: 'সব নোট',
   noNotesMatch: 'কোনো নোট পাওয়া যায়নি।',
@@ -278,6 +284,8 @@ const ar: Translations = {
   appName: 'كاغذ',
   searchPlaceholder: 'ابحث في الملاحظات…',
   newNote: 'ملاحظة جديدة',
+  showSidebar: 'إظهار الشريط الجانبي',
+  hideSidebar: 'إخفاء الشريط الجانبي',
   pinnedSection: 'المثبتة',
   notesSection: 'كل الملاحظات',
   noNotesMatch: 'لا توجد ملاحظات مطابقة لبحثك.',

@@ -46,6 +46,7 @@ interface SidebarProps {
   masterUnlocked: boolean;
   poppedOutIds: Set<string>;
   platformInfo?: PlatformInfo;
+  desktopOpen: boolean;
   mobileOpen: boolean;
   onMobileClose: () => void;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
@@ -85,6 +86,7 @@ export function Sidebar({
   masterUnlocked,
   poppedOutIds,
   platformInfo = DEFAULT_PLATFORM_INFO,
+  desktopOpen,
   mobileOpen,
   onMobileClose,
   searchInputRef,
@@ -382,8 +384,17 @@ export function Sidebar({
 
   return (
     <>
-      {/* Desktop persistent sidebar */}
-      <aside className="hidden md:flex">{sidebarContent}</aside>
+      {/* Desktop collapsible sidebar */}
+      <aside
+        aria-hidden={!desktopOpen}
+        className={`hidden md:flex shrink-0 overflow-hidden transition-[width,opacity] duration-200 ease-out ${
+          desktopOpen
+            ? 'w-[276px] opacity-100'
+            : 'w-0 opacity-0 pointer-events-none'
+        }`}
+      >
+        {sidebarContent}
+      </aside>
 
       {/* Mobile slide-over drawer (Phase 2 mobile-ready layout) */}
       {mobileOpen && (
