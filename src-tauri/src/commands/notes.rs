@@ -9,9 +9,11 @@ use crate::core::crypto::{
     create_master_verifier, decrypt_bytes, encrypt_bytes, generate_dek, generate_random_bytes,
     derive_kek, unwrap_dek, verify_master_password, wrap_dek, KEY_LEN, NONCE_LEN, SALT_LEN,
 };
-use crate::core::db::RawNoteRow;
+use crate::core::db::{Database, RawNoteRow, TRASH_RETENTION_DAYS};
 use crate::error::AppError;
-use crate::models::{CreateNoteInput, NoteEventPayload, NotePatch, NoteRecord, SetNoteLockInput};
+use crate::models::{
+    CreateNoteInput, EmptyTrashResult, NoteEventPayload, NotePatch, NoteRecord, SetNoteLockInput,
+};
 use crate::AppState;
 
 const MASTER_VERIFIER_META_KEY: &str = "master_verifier_v1";
@@ -23,8 +25,10 @@ fn to_fixed<const N: usize>(slice: Option<&[u8]>, label: &str) -> Result<[u8; N]
         .map_err(|_| AppError::Crypto(format!("Invalid {label} length")))
 }
 
-fn load_master_verifier(state: &AppState) -> Result<Option<([u8; SALT_LEN], [u8; NONCE_LEN], Vec<u8>)>, AppError> {
-    let Some(blob) = state.db.get_meta(MASTER_VERIFIER_META_KEY)? else {
+fn load_master_verifier_from_db(
+    db: &Database,
+) -> Result<Option<([u8; SALT_LEN], [u8; NONCE_LEN], Vec<u8>)>, AppError> {
+    let Some(blob) = db.get_meta(MASTER_VERIFIER_META_KEY)? else {
         return Ok(None);
     };
     if blob.len() <= SALT_LEN + NONCE_LEN {
@@ -36,6 +40,10 @@ fn load_master_verifier(state: &AppState) -> Result<Option<([u8; SALT_LEN], [u8;
     nonce.copy_from_slice(&blob[SALT_LEN..SALT_LEN + NONCE_LEN]);
     let ciphertext = blob[SALT_LEN + NONCE_LEN..].to_vec();
     Ok(Some((salt, nonce, ciphertext)))
+}
+
+fn load_master_verifier(state: &AppState) -> Result<Option<([u8; SALT_LEN], [u8; NONCE_LEN], Vec<u8>)>, AppError> {
+    load_master_verifier_from_db(&state.db)
 }
 
 fn save_master_verifier(
@@ -113,6 +121,7 @@ pub fn resolve_note_for_frontend(state: &AppState, raw: RawNoteRow) -> Result<No
             is_locked: false,
             created_at: raw.created_at,
             updated_at: raw.updated_at,
+            deleted_at: raw.deleted_at,
         });
     }
 
@@ -139,6 +148,7 @@ pub fn resolve_note_for_frontend(state: &AppState, raw: RawNoteRow) -> Result<No
             is_locked: false,
             created_at: raw.created_at,
             updated_at: raw.updated_at,
+            deleted_at: raw.deleted_at,
         });
     }
 
@@ -155,12 +165,118 @@ pub fn resolve_note_for_frontend(state: &AppState, raw: RawNoteRow) -> Result<No
         is_locked: true,
         created_at: raw.created_at,
         updated_at: raw.updated_at,
+        deleted_at: raw.deleted_at,
     })
+}
+
+fn purge_expired_trash_with_cleanup(state: &AppState) -> Result<(), AppError> {
+    let purged = state.db.purge_expired_trash(TRASH_RETENTION_DAYS)?;
+    if purged.is_empty() {
+        return Ok(());
+    }
+
+    let mut cache = state
+        .unlocked_deks
+        .lock()
+        .map_err(|_| AppError::Crypto("DEK cache mutex poisoned".to_string()))?;
+    for (id, lock_mode) in purged {
+        if lock_mode == "device_biometric" {
+            let _ = state.security.delete_note_dek(&id);
+        }
+        cache.remove(&id);
+    }
+    Ok(())
+}
+
+pub(crate) fn verify_password_for_raw_note(
+    db: &Database,
+    raw: &RawNoteRow,
+    password: Option<&str>,
+) -> Result<(), AppError> {
+    if !raw.is_encrypted || raw.lock_mode == "none" {
+        return Ok(());
+    }
+
+    match raw.lock_mode.as_str() {
+        "note_password" => {
+            let pw = password
+                .filter(|p| !p.is_empty())
+                .ok_or(AppError::WrongPassword)?;
+            let salt = to_fixed::<SALT_LEN>(raw.kdf_salt.as_deref(), "kdf_salt")?;
+            let dek_nonce = to_fixed::<NONCE_LEN>(raw.dek_nonce.as_deref(), "dek_nonce")?;
+            let wrapped = raw
+                .wrapped_dek
+                .as_deref()
+                .ok_or_else(|| AppError::Crypto("Missing wrapped DEK".to_string()))?;
+            let kek = derive_kek(pw, &salt)?;
+            unwrap_dek(&kek, &dek_nonce, wrapped)?;
+            Ok(())
+        }
+        "master_password" => {
+            let pw = password
+                .filter(|p| !p.is_empty())
+                .ok_or(AppError::WrongPassword)?;
+            let (salt, nonce, verifier) =
+                load_master_verifier_from_db(db)?.ok_or(AppError::MasterNotConfigured)?;
+            verify_master_password(pw, &salt, &nonce, &verifier)?;
+            Ok(())
+        }
+        other => Err(AppError::InvalidInput(format!(
+            "Unsupported lock mode for password verification: {other}"
+        ))),
+    }
+}
+
+async fn verify_note_auth_for_delete(
+    state: &AppState,
+    raw: &RawNoteRow,
+    password: Option<String>,
+    action_label: &str,
+) -> Result<(), AppError> {
+    if !raw.is_encrypted || raw.lock_mode == "none" {
+        return Ok(());
+    }
+
+    if raw.lock_mode == "device_biometric" {
+        let security = Arc::clone(&state.security);
+        let reason = if raw.title.trim().is_empty() {
+            format!("{action_label} encrypted Chirkut note")
+        } else {
+            format!("{action_label} \"{}\"", raw.title.trim())
+        };
+
+        let authed = tauri::async_runtime::spawn_blocking(move || {
+            security.authenticate_biometric(&reason)
+        })
+        .await
+        .map_err(|e| AppError::Platform(format!("Biometric task join error: {e}")))??;
+
+        if !authed {
+            return Err(AppError::BiometricFailed(
+                "Authentication cancelled or not verified".to_string(),
+            ));
+        }
+        return Ok(());
+    }
+
+    verify_password_for_raw_note(&state.db, raw, password.as_deref())
 }
 
 #[tauri::command]
 pub fn list_notes(state: State<'_, AppState>) -> Result<Vec<NoteRecord>, AppError> {
+    purge_expired_trash_with_cleanup(&state)?;
     let raw_notes = state.db.list_raw_notes()?;
+    let mut out = Vec::with_capacity(raw_notes.len());
+    for raw in raw_notes {
+        out.push(resolve_note_for_frontend(&state, raw)?);
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+pub fn list_trashed_notes(state: State<'_, AppState>) -> Result<Vec<NoteRecord>, AppError> {
+    purge_expired_trash_with_cleanup(&state)?;
+    let raw_notes = state.db.list_trashed_raw_notes()?;
     let mut out = Vec::with_capacity(raw_notes.len());
     for raw in raw_notes {
         out.push(resolve_note_for_frontend(&state, raw)?);
@@ -232,12 +348,60 @@ pub fn update_note(
 }
 
 #[tauri::command]
-pub fn delete_note(
+pub async fn delete_note(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
+    password: Option<String>,
 ) -> Result<(), AppError> {
     let raw = state.db.get_raw_note(&id)?;
+    verify_note_auth_for_delete(&state, &raw, password, "Move to Trash").await?;
+
+    // Clear unlocked DEK from memory cache when moved to Trash, but preserve biometric OS keyring DEK so it can still be restored.
+    {
+        let mut cache = state
+            .unlocked_deks
+            .lock()
+            .map_err(|_| AppError::Crypto("DEK cache mutex poisoned".to_string()))?;
+        cache.remove(&id);
+    }
+
+    state.db.soft_delete_note(&id)?;
+
+    #[cfg(desktop)]
+    {
+        let sticky_label = crate::commands::windows::sticky_window_label(&id);
+        if let Some(win) = app.get_webview_window(&sticky_label) {
+            let _ = win.close();
+        }
+    }
+
+    emit_note_event(&app, &id, "trashed");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn restore_note(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<NoteRecord, AppError> {
+    let raw = state.db.restore_note(&id)?;
+    let record = resolve_note_for_frontend(&state, raw)?;
+    emit_note_event(&app, &id, "restored");
+    Ok(record)
+}
+
+#[tauri::command]
+pub async fn permanently_delete_note(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    password: Option<String>,
+) -> Result<(), AppError> {
+    let raw = state.db.get_raw_note(&id)?;
+    verify_note_auth_for_delete(&state, &raw, password, "Permanently delete").await?;
+
     if raw.lock_mode == "device_biometric" {
         let _ = state.security.delete_note_dek(&id);
     }
@@ -261,6 +425,43 @@ pub fn delete_note(
     }
 
     emit_note_event(&app, &id, "deleted");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn empty_trash(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<EmptyTrashResult, AppError> {
+    purge_expired_trash_with_cleanup(&state)?;
+    let (deleted_count, skipped_locked_count) = state.db.empty_unlocked_trash()?;
+    emit_note_event(&app, "*", "trash-emptied");
+    Ok(EmptyTrashResult {
+        deleted_count,
+        skipped_locked_count,
+    })
+}
+
+#[tauri::command]
+pub fn lock_all_notes(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), AppError> {
+    {
+        let mut master_guard = state
+            .master_kek
+            .lock()
+            .map_err(|_| AppError::Crypto("Master key mutex poisoned".to_string()))?;
+        *master_guard = None;
+    }
+    {
+        let mut cache = state
+            .unlocked_deks
+            .lock()
+            .map_err(|_| AppError::Crypto("DEK cache mutex poisoned".to_string()))?;
+        cache.clear();
+    }
+    emit_note_event(&app, "*", "locked-all");
     Ok(())
 }
 
@@ -381,7 +582,7 @@ pub fn lock_note(
             *master_guard = None;
         }
 
-        let all_notes = state.db.list_raw_notes()?;
+        let all_notes = state.db.list_all_raw_notes()?;
         let mut cache = state
             .unlocked_deks
             .lock()
@@ -587,6 +788,7 @@ pub fn has_master_password(state: State<'_, AppState>) -> Result<bool, AppError>
 pub fn set_master_password(
     state: State<'_, AppState>,
     password: String,
+    current_password: Option<String>,
 ) -> Result<(), AppError> {
     let trimmed = password.trim();
     if trimmed.is_empty() {
@@ -595,24 +797,33 @@ pub fn set_master_password(
         ));
     }
 
-    if load_master_verifier(&state)?.is_some() {
-        let unlocked = {
-            let guard = state
+    if let Some((salt, nonce, verifier)) = load_master_verifier(&state)? {
+        if let Some(curr) = current_password.as_deref().filter(|p| !p.is_empty()) {
+            let verified_kek = verify_master_password(curr, &salt, &nonce, &verifier)?;
+            let mut guard = state
                 .master_kek
                 .lock()
                 .map_err(|_| AppError::Crypto("Master key mutex poisoned".to_string()))?;
-            guard.is_some()
-        };
-        if !unlocked {
-            return Err(AppError::MasterLocked);
+            *guard = Some(verified_kek);
+        } else {
+            let unlocked = {
+                let guard = state
+                    .master_kek
+                    .lock()
+                    .map_err(|_| AppError::Crypto("Master key mutex poisoned".to_string()))?;
+                guard.is_some()
+            };
+            if !unlocked {
+                return Err(AppError::MasterLocked);
+            }
         }
     }
 
     let (new_kek, salt, nonce, verifier) = create_master_verifier(trimmed)?;
     save_master_verifier(&state, &salt, &nonce, &verifier)?;
 
-    // Re-wrap any existing master_password notes if any exist in DB
-    let all_notes = state.db.list_raw_notes()?;
+    // Re-wrap all existing master_password notes (including trashed ones)
+    let all_notes = state.db.list_all_raw_notes()?;
     for note in all_notes {
         if note.lock_mode == "master_password" {
             if let Some(dek) = get_active_dek(&state, &note)? {
@@ -642,4 +853,89 @@ pub fn set_master_password(
         .map_err(|_| AppError::Crypto("Master key mutex poisoned".to_string()))?;
     *guard = Some(new_kek);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn delete_verification_enforces_note_and_master_passwords() {
+        let db = Database::open_in_memory().expect("open db");
+
+        let plain = db
+            .insert_plain_note("Plain", "<p>Open</p>", "butter", "sans", "md", false)
+            .expect("insert plain");
+        assert!(verify_password_for_raw_note(&db, &plain, None).is_ok());
+
+        // Per-note password protection
+        let per_note = db
+            .insert_plain_note("Secret", "<p>Hidden</p>", "mist", "sans", "md", false)
+            .expect("insert per_note");
+        let dek = generate_dek();
+        let salt = generate_random_bytes::<SALT_LEN>();
+        let kek = derive_kek("secret-123", &salt).expect("kek");
+        let (wrapped_dek, dek_nonce) = wrap_dek(&kek, &dek).expect("wrap");
+        let (cipher, c_nonce) = encrypt_bytes(&dek, b"<p>Hidden</p>").expect("enc");
+        let locked_note = db
+            .set_note_encrypted_storage(
+                &per_note.id,
+                "note_password",
+                &cipher,
+                &c_nonce,
+                Some(&wrapped_dek),
+                Some(&dek_nonce),
+                Some(&salt),
+                None,
+            )
+            .expect("set lock");
+
+        assert!(matches!(
+            verify_password_for_raw_note(&db, &locked_note, None),
+            Err(AppError::WrongPassword)
+        ));
+        assert!(matches!(
+            verify_password_for_raw_note(&db, &locked_note, Some("wrong")),
+            Err(AppError::WrongPassword)
+        ));
+        assert!(verify_password_for_raw_note(&db, &locked_note, Some("secret-123")).is_ok());
+
+        // Master password protection
+        let (master_kek, m_salt, m_nonce, m_verifier) =
+            create_master_verifier("master-pw").expect("create master");
+        let mut blob = Vec::with_capacity(SALT_LEN + NONCE_LEN + m_verifier.len());
+        blob.extend_from_slice(&m_salt);
+        blob.extend_from_slice(&m_nonce);
+        blob.extend_from_slice(&m_verifier);
+        db.set_meta(MASTER_VERIFIER_META_KEY, &blob).expect("save master");
+
+        let master_note = db
+            .insert_plain_note("Master", "<p>Vault</p>", "clay", "sans", "md", false)
+            .expect("insert master note");
+        let m_dek = generate_dek();
+        let (m_wrapped, m_dek_nonce) = wrap_dek(&master_kek, &m_dek).expect("wrap master dek");
+        let (m_cipher, m_c_nonce) = encrypt_bytes(&m_dek, b"<p>Vault</p>").expect("enc");
+        let locked_master = db
+            .set_note_encrypted_storage(
+                &master_note.id,
+                "master_password",
+                &m_cipher,
+                &m_c_nonce,
+                Some(&m_wrapped),
+                Some(&m_dek_nonce),
+                None,
+                None,
+            )
+            .expect("set master lock");
+
+        assert!(matches!(
+            verify_password_for_raw_note(&db, &locked_master, None),
+            Err(AppError::WrongPassword)
+        ));
+        assert!(matches!(
+            verify_password_for_raw_note(&db, &locked_master, Some("nope")),
+            Err(AppError::WrongPassword)
+        ));
+        assert!(verify_password_for_raw_note(&db, &locked_master, Some("master-pw")).is_ok());
+    }
 }

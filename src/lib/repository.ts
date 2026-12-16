@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import type {
   AppSettings,
+  EmptyTrashResult,
   LockMode,
   NoteColor,
   NoteFontFamily,
@@ -30,21 +31,28 @@ export interface SetNoteLockInput {
  */
 export interface NoteRepository {
   listNotes(): Promise<NoteRecord[]>;
+  listTrashedNotes(): Promise<NoteRecord[]>;
   getNote(id: string): Promise<NoteRecord | null>;
   createNote(initial?: Partial<NoteRecord>): Promise<NoteRecord>;
   updateNote(id: string, patch: NotePatch): Promise<NoteRecord>;
-  deleteNote(id: string): Promise<void>;
+  deleteNote(id: string, password?: string): Promise<void>;
+  restoreNote(id: string): Promise<NoteRecord>;
+  permanentlyDeleteNote(id: string, password?: string): Promise<void>;
+  emptyTrash(): Promise<EmptyTrashResult>;
+  lockAllNotes(): Promise<void>;
   setNoteLock(id: string, input: SetNoteLockInput): Promise<NoteRecord>;
   unlockNote(id: string, password?: string): Promise<NoteRecord>;
   lockNote(id: string): Promise<void>;
   verifyNotePassword(id: string, password: string): Promise<boolean>;
   verifyMasterPassword(password: string): Promise<boolean>;
   hasMasterPassword(): Promise<boolean>;
-  setMasterPassword(password: string): Promise<void>;
+  setMasterPassword(password: string, currentPassword?: string): Promise<void>;
   getSettings(): Promise<AppSettings>;
   updateSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
   resetDemoData(): Promise<{ notes: NoteRecord[]; settings: AppSettings }>;
 }
+
+const TRASH_RETENTION_DAYS = 30;
 
 const NOTES_KEY = 'kagoz:notes:v1';
 const SETTINGS_KEY = 'kagoz:settings:v1';
@@ -229,11 +237,38 @@ export class MockNoteRepository implements NoteRepository {
     }
   }
 
-  async listNotes(): Promise<NoteRecord[]> {
-    return [...this.notes].sort((a, b) => {
-      if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
-      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+  private purgeExpiredMockTrash(): void {
+    const cutoff = Date.now() - TRASH_RETENTION_DAYS * 86_400_000;
+    const next = this.notes.filter((n) => {
+      if (!n.deletedAt) return true;
+      const deletedMs = new Date(n.deletedAt).getTime();
+      return Number.isNaN(deletedMs) || deletedMs > cutoff;
     });
+    if (next.length !== this.notes.length) {
+      this.notes = next;
+      writeJson(NOTES_KEY, this.notes);
+    }
+  }
+
+  async listNotes(): Promise<NoteRecord[]> {
+    this.purgeExpiredMockTrash();
+    return this.notes
+      .filter((n) => !n.deletedAt)
+      .sort((a, b) => {
+        if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+        return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+      });
+  }
+
+  async listTrashedNotes(): Promise<NoteRecord[]> {
+    this.purgeExpiredMockTrash();
+    return this.notes
+      .filter((n) => Boolean(n.deletedAt))
+      .sort(
+        (a, b) =>
+          new Date(b.deletedAt ?? b.updatedAt).getTime() -
+          new Date(a.deletedAt ?? a.updatedAt).getTime()
+      );
   }
 
   async getNote(id: string): Promise<NoteRecord | null> {
@@ -277,9 +312,74 @@ export class MockNoteRepository implements NoteRepository {
     return updated;
   }
 
-  async deleteNote(id: string): Promise<void> {
+  private verifyMockNoteAuth(note: NoteRecord, password?: string): void {
+    if (note.lockMode === 'none') return;
+    if (note.lockMode === 'note_password') {
+      if ((note.mockPassword ?? '') !== (password ?? '')) {
+        throw new Error('Wrong password');
+      }
+      return;
+    }
+    if (note.lockMode === 'master_password') {
+      if ((password ?? '') !== (this.settings.masterPasswordMock ?? 'master')) {
+        throw new Error('Wrong password');
+      }
+    }
+  }
+
+  async deleteNote(id: string, password?: string): Promise<void> {
+    const note = this.notes.find((n) => n.id === id);
+    if (!note) throw new Error(`Note not found: ${id}`);
+    this.verifyMockNoteAuth(note, password);
+    const now = new Date().toISOString();
+    this.notes = this.notes.map((n) =>
+      n.id === id ? { ...n, deletedAt: now } : n
+    );
+    writeJson(NOTES_KEY, this.notes);
+  }
+
+  async restoreNote(id: string): Promise<NoteRecord> {
+    let restored: NoteRecord | null = null;
+    const now = new Date().toISOString();
+    this.notes = this.notes.map((n) => {
+      if (n.id !== id) return n;
+      restored = { ...n, deletedAt: null, updatedAt: now };
+      return restored;
+    });
+    if (!restored) {
+      throw new Error(`Note not found: ${id}`);
+    }
+    writeJson(NOTES_KEY, this.notes);
+    return restored;
+  }
+
+  async permanentlyDeleteNote(id: string, password?: string): Promise<void> {
+    const note = this.notes.find((n) => n.id === id);
+    if (!note) throw new Error(`Note not found: ${id}`);
+    this.verifyMockNoteAuth(note, password);
     this.notes = this.notes.filter((n) => n.id !== id);
     writeJson(NOTES_KEY, this.notes);
+  }
+
+  async emptyTrash(): Promise<EmptyTrashResult> {
+    this.purgeExpiredMockTrash();
+    let deletedCount = 0;
+    let skippedLockedCount = 0;
+    this.notes = this.notes.filter((n) => {
+      if (!n.deletedAt) return true;
+      if (n.lockMode !== 'none') {
+        skippedLockedCount += 1;
+        return true;
+      }
+      deletedCount += 1;
+      return false;
+    });
+    writeJson(NOTES_KEY, this.notes);
+    return { deletedCount, skippedLockedCount };
+  }
+
+  async lockAllNotes(): Promise<void> {
+    // Handled in React state in browser prototype
   }
 
   async setNoteLock(id: string, input: SetNoteLockInput): Promise<NoteRecord> {
@@ -339,7 +439,14 @@ export class MockNoteRepository implements NoteRepository {
     return Boolean(this.settings.masterPasswordMock);
   }
 
-  async setMasterPassword(password: string): Promise<void> {
+  async setMasterPassword(password: string, currentPassword?: string): Promise<void> {
+    if (
+      this.settings.masterPasswordMock &&
+      currentPassword !== undefined &&
+      currentPassword !== this.settings.masterPasswordMock
+    ) {
+      throw new Error('Wrong password');
+    }
     this.settings = { ...this.settings, masterPasswordMock: password };
     writeJson(SETTINGS_KEY, this.settings);
   }
@@ -371,6 +478,10 @@ export class TauriNoteRepository implements NoteRepository {
     return invoke<NoteRecord[]>('list_notes');
   }
 
+  async listTrashedNotes(): Promise<NoteRecord[]> {
+    return invoke<NoteRecord[]>('list_trashed_notes');
+  }
+
   async getNote(id: string): Promise<NoteRecord | null> {
     try {
       return await invoke<NoteRecord>('get_note', { id });
@@ -398,8 +509,27 @@ export class TauriNoteRepository implements NoteRepository {
     return invoke<NoteRecord>('update_note', { id, patch });
   }
 
-  async deleteNote(id: string): Promise<void> {
-    await invoke<void>('delete_note', { id });
+  async deleteNote(id: string, password?: string): Promise<void> {
+    await invoke<void>('delete_note', { id, password: password ?? null });
+  }
+
+  async restoreNote(id: string): Promise<NoteRecord> {
+    return invoke<NoteRecord>('restore_note', { id });
+  }
+
+  async permanentlyDeleteNote(id: string, password?: string): Promise<void> {
+    await invoke<void>('permanently_delete_note', {
+      id,
+      password: password ?? null,
+    });
+  }
+
+  async emptyTrash(): Promise<EmptyTrashResult> {
+    return invoke<EmptyTrashResult>('empty_trash');
+  }
+
+  async lockAllNotes(): Promise<void> {
+    await invoke<void>('lock_all_notes');
   }
 
   async setNoteLock(id: string, input: SetNoteLockInput): Promise<NoteRecord> {
@@ -431,8 +561,11 @@ export class TauriNoteRepository implements NoteRepository {
     return invoke<boolean>('has_master_password');
   }
 
-  async setMasterPassword(password: string): Promise<void> {
-    await invoke<void>('set_master_password', { password });
+  async setMasterPassword(password: string, currentPassword?: string): Promise<void> {
+    await invoke<void>('set_master_password', {
+      password,
+      currentPassword: currentPassword ?? null,
+    });
   }
 
   async getSettings(): Promise<AppSettings> {

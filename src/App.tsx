@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
+import type { Update } from '@tauri-apps/plugin-updater';
 import type {
   AppLanguage,
   AppSettings,
+  EmptyTrashResult,
   NoteRecord,
   PopoutWindowState,
 } from './types/note';
@@ -18,8 +20,20 @@ import {
 } from './lib/platform';
 import { isTauriRuntime } from './lib/runtime';
 import { languageDir } from './lib/i18n';
+import {
+  CURRENT_APP_VERSION,
+  checkForAppUpdate,
+  getCurrentAppVersion,
+  installNativeUpdate,
+  type AvailableUpdateInfo,
+  type UpdateProgress,
+  type UpdateStatus,
+} from './lib/updater';
 import { Sidebar } from './components/Sidebar';
 import { EditorPane } from './components/EditorPane';
+import { TrashView } from './components/TrashView';
+import { SettingsPage } from './components/SettingsPage';
+import { UpdateBanner } from './components/UpdateBanner';
 import { PopoutStickyWindow } from './components/PopoutStickyWindow';
 import { NativeStickyWindow } from './components/NativeStickyWindow';
 
@@ -34,6 +48,10 @@ function getStickyNoteIdFromQuery(): string | null {
 function MainApp() {
   const isTauri = isTauriRuntime();
   const [notes, setNotes] = useState<NoteRecord[]>([]);
+  const [trashedNotes, setTrashedNotes] = useState<NoteRecord[]>([]);
+  const [activeView, setActiveView] = useState<'editor' | 'trash' | 'settings'>(
+    'editor'
+  );
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [platformInfo, setPlatformInfo] = useState<PlatformInfo>(
     DEFAULT_PLATFORM_INFO
@@ -56,6 +74,19 @@ function MainApp() {
       return true;
     }
   });
+  const [appVersion, setAppVersion] = useState<string>(CURRENT_APP_VERSION);
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>('idle');
+  const [availableUpdate, setAvailableUpdate] =
+    useState<AvailableUpdateInfo | null>(null);
+  const [updateProgress, setUpdateProgress] = useState<UpdateProgress>({
+    downloadedBytes: 0,
+    totalBytes: null,
+    percent: null,
+  });
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+  const nativeUpdateRef = useRef<Update | null>(null);
+  const initialUpdateCheckRanRef = useRef(false);
 
   const nextZIndexRef = useRef(40);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -63,16 +94,19 @@ function MainApp() {
   const pendingPatchesRef = useRef<Map<string, NotePatch>>(new Map());
 
   const loadInitialData = useCallback(async () => {
-    const [loadedNotes, loadedSettings, loadedPlatform] = await Promise.all([
-      noteRepository.listNotes(),
-      noteRepository.getSettings(),
-      platformAdapter.getPlatformInfo(),
-    ]);
+    const [loadedNotes, loadedTrashed, loadedSettings, loadedPlatform] =
+      await Promise.all([
+        noteRepository.listNotes(),
+        noteRepository.listTrashedNotes(),
+        noteRepository.getSettings(),
+        platformAdapter.getPlatformInfo(),
+      ]);
     const openStickies =
       isTauri && loadedPlatform.supportsMultiWindow
         ? await platformAdapter.listOpenStickyWindows()
         : ([] as string[]);
     setNotes(loadedNotes);
+    setTrashedNotes(loadedTrashed);
     setSettings(loadedSettings);
     setPlatformInfo(loadedPlatform);
     if (isTauri && loadedPlatform.supportsMultiWindow) {
@@ -91,7 +125,76 @@ function MainApp() {
 
   useEffect(() => {
     void loadInitialData();
+    void getCurrentAppVersion().then(setAppVersion);
   }, [loadInitialData]);
+
+  const runUpdateCheck = useCallback(
+    async (silent: boolean, targetPlatform: PlatformInfo) => {
+      if (!silent) {
+        setUpdateStatus('checking');
+        setUpdateError(null);
+      }
+
+      const result = await checkForAppUpdate(targetPlatform);
+      if (result.status === 'available') {
+        if (nativeUpdateRef.current && nativeUpdateRef.current !== result.nativeUpdate) {
+          void nativeUpdateRef.current.close().catch(() => {});
+        }
+        nativeUpdateRef.current = result.nativeUpdate ?? null;
+        setAvailableUpdate(result.info);
+        setUpdateStatus('available');
+        setUpdateDismissed(false);
+        setUpdateError(null);
+      } else if (result.status === 'up-to-date') {
+        if (!silent) {
+          setAvailableUpdate(null);
+          setUpdateStatus('up-to-date');
+        }
+      } else {
+        if (!silent) {
+          setUpdateError(result.message);
+          setUpdateStatus('error');
+        }
+      }
+    },
+    []
+  );
+
+  // Silent background check once after initial data loads
+  const isInitialLoaded = settings !== null;
+  useEffect(() => {
+    if (!isInitialLoaded || initialUpdateCheckRanRef.current) return;
+    initialUpdateCheckRanRef.current = true;
+    const timer = window.setTimeout(() => {
+      void runUpdateCheck(true, platformInfo);
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [isInitialLoaded, platformInfo, runUpdateCheck]);
+
+  const handleCheckForUpdates = useCallback(async () => {
+    await runUpdateCheck(false, platformInfo);
+  }, [platformInfo, runUpdateCheck]);
+
+  const handleInstallUpdate = useCallback(async () => {
+    const updateObj = nativeUpdateRef.current;
+    if (!updateObj) return;
+
+    setUpdateStatus('downloading');
+    setUpdateError(null);
+    setUpdateProgress({ downloadedBytes: 0, totalBytes: null, percent: null });
+
+    try {
+      await installNativeUpdate(updateObj, (progress) => {
+        setUpdateProgress(progress);
+        if (progress.percent === 100) {
+          setUpdateStatus('ready');
+        }
+      });
+    } catch (err) {
+      setUpdateError(err instanceof Error ? err.message : 'Update failed');
+      setUpdateStatus('error');
+    }
+  }, []);
 
   // Subscribe to cross-window Tauri events when running inside native shell
   useEffect(() => {
@@ -100,7 +203,10 @@ function MainApp() {
     const unlisteners: Array<() => void> = [];
 
     const refreshAllNotes = async () => {
-      const fresh = await noteRepository.listNotes();
+      const [fresh, freshTrashed] = await Promise.all([
+        noteRepository.listNotes(),
+        noteRepository.listTrashedNotes(),
+      ]);
       if (disposed) return;
       setNotes((prev) =>
         fresh.map((incoming) => {
@@ -110,6 +216,7 @@ function MainApp() {
           return local ? { ...incoming, ...pending, updatedAt: local.updatedAt } : incoming;
         })
       );
+      setTrashedNotes(freshTrashed);
     };
 
     void listen<{ noteId: string; action: string }>(
@@ -138,6 +245,7 @@ function MainApp() {
 
     void listen<string>('kagoz:select-note', (event) => {
       if (!disposed) {
+        setActiveView('editor');
         setSelectedNoteId(event.payload);
         void noteRepository.updateSettings({
           lastSelectedNoteId: event.payload,
@@ -187,6 +295,7 @@ function MainApp() {
   }, [flushNotePatch]);
 
   const handleSelectNote = useCallback(async (id: string) => {
+    setActiveView('editor');
     setSelectedNoteId(id);
     await noteRepository.updateSettings({ lastSelectedNoteId: id });
   }, []);
@@ -195,6 +304,7 @@ function MainApp() {
     const created = await noteRepository.createNote();
     const updatedList = await noteRepository.listNotes();
     setNotes(updatedList);
+    setActiveView('editor');
     setSelectedNoteId(created.id);
     await noteRepository.updateSettings({ lastSelectedNoteId: created.id });
   }, []);
@@ -211,7 +321,7 @@ function MainApp() {
     });
   }, []);
 
-  // Global keyboard shortcuts: Cmd+K (search), Cmd+N (new note), Cmd+\ (toggle sidebar)
+  // Global keyboard shortcuts: Cmd+K (search), Cmd+N (new note), Cmd+\ (toggle sidebar), Cmd+, (settings)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -236,6 +346,9 @@ function MainApp() {
       } else if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
         e.preventDefault();
         handleToggleDesktopSidebar();
+      } else if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+        e.preventDefault();
+        setActiveView((prev) => (prev === 'settings' ? 'editor' : 'settings'));
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -276,18 +389,22 @@ function MainApp() {
   );
 
   const handleDeleteNote = useCallback(
-    async (id: string) => {
-      const existingTimer = saveTimersRef.current.get(id);
-      if (existingTimer !== undefined) {
-        window.clearTimeout(existingTimer);
-        saveTimersRef.current.delete(id);
-      }
-      pendingPatchesRef.current.delete(id);
-
-      await noteRepository.deleteNote(id);
-      const remaining = await noteRepository.listNotes();
+    async (id: string, password?: string) => {
+      await flushNotePatch(id);
+      await noteRepository.deleteNote(id, password);
+      const [remaining, trashed] = await Promise.all([
+        noteRepository.listNotes(),
+        noteRepository.listTrashedNotes(),
+      ]);
       setNotes(remaining);
+      setTrashedNotes(trashed);
       setPopouts((prev) => prev.filter((p) => p.noteId !== id));
+      setUnlockedNoteIds((prev) => {
+        if (!prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
 
       if (selectedNoteId === id) {
         const nextId = remaining[0]?.id ?? null;
@@ -295,7 +412,68 @@ function MainApp() {
         await noteRepository.updateSettings({ lastSelectedNoteId: nextId });
       }
     },
-    [selectedNoteId]
+    [flushNotePatch, selectedNoteId]
+  );
+
+  const handleRestoreNote = useCallback(async (id: string) => {
+    const restored = await noteRepository.restoreNote(id);
+    const [remaining, trashed] = await Promise.all([
+      noteRepository.listNotes(),
+      noteRepository.listTrashedNotes(),
+    ]);
+    setNotes(remaining);
+    setTrashedNotes(trashed);
+    setSelectedNoteId(restored.id);
+    setActiveView('editor');
+    await noteRepository.updateSettings({ lastSelectedNoteId: restored.id });
+  }, []);
+
+  const handlePermanentlyDeleteNote = useCallback(
+    async (id: string, password?: string) => {
+      await noteRepository.permanentlyDeleteNote(id, password);
+      const trashed = await noteRepository.listTrashedNotes();
+      setTrashedNotes(trashed);
+      setUnlockedNoteIds((prev) => {
+        if (!prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    },
+    []
+  );
+
+  const handleEmptyTrash = useCallback(async (): Promise<EmptyTrashResult> => {
+    const result = await noteRepository.emptyTrash();
+    const trashed = await noteRepository.listTrashedNotes();
+    setTrashedNotes(trashed);
+    return result;
+  }, []);
+
+  const handleLockAllNotes = useCallback(async () => {
+    for (const id of Array.from(pendingPatchesRef.current.keys())) {
+      await flushNotePatch(id);
+    }
+    if (isTauri) {
+      await noteRepository.lockAllNotes();
+      const [fresh, freshTrashed] = await Promise.all([
+        noteRepository.listNotes(),
+        noteRepository.listTrashedNotes(),
+      ]);
+      setNotes(fresh);
+      setTrashedNotes(freshTrashed);
+      return;
+    }
+    setMasterUnlocked(false);
+    setUnlockedNoteIds(new Set());
+  }, [flushNotePatch, isTauri]);
+
+  const handleUpdateSettings = useCallback(
+    async (patch: Partial<AppSettings>) => {
+      const updated = await noteRepository.updateSettings(patch);
+      setSettings(updated);
+    },
+    []
   );
 
   const handleTogglePopout = useCallback(
@@ -477,10 +655,12 @@ function MainApp() {
     const { notes: freshNotes, settings: freshSettings } =
       await noteRepository.resetDemoData();
     setNotes(freshNotes);
+    setTrashedNotes([]);
     setSettings(freshSettings);
     setUnlockedNoteIds(new Set());
     setMasterUnlocked(false);
     setPopouts([]);
+    setActiveView('editor');
     setSelectedNoteId(freshSettings.lastSelectedNoteId);
   }, []);
 
@@ -512,6 +692,9 @@ function MainApp() {
         onSearchChange={setSearchQuery}
         onSelectNote={handleSelectNote}
         onCreateNote={handleCreateNote}
+        activeView={activeView}
+        trashedCount={trashedNotes.length}
+        onSelectView={setActiveView}
         language={settings.language}
         onLanguageChange={handleLanguageChange}
         theme={settings.theme}
@@ -527,41 +710,77 @@ function MainApp() {
         searchInputRef={searchInputRef}
       />
 
-      <EditorPane
-        note={selectedNote}
-        language={settings.language}
-        theme={settings.theme}
-        platformInfo={platformInfo}
-        isLocked={selectedNote ? isNoteLocked(selectedNote) : false}
-        isPoppedOut={
-          selectedNote ? poppedOutIds.has(selectedNote.id) : false
-        }
-        desktopSidebarOpen={desktopSidebarOpen}
-        onToggleDesktopSidebar={handleToggleDesktopSidebar}
-        onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
-        onUpdateNote={(patch) => {
-          if (selectedNote) handleUpdateNote(selectedNote.id, patch);
-        }}
-        onDeleteNote={handleDeleteNote}
-        onTogglePopout={(noteId) => void handleTogglePopout(noteId)}
-        onUnlockWithPassword={(pw) =>
-          selectedNote
-            ? handleUnlockWithPassword(selectedNote, pw)
-            : Promise.resolve(false)
-        }
-        onUnlockWithBiometric={() =>
-          selectedNote
-            ? handleUnlockWithBiometric(selectedNote)
-            : Promise.resolve(false)
-        }
-        onLockNow={() => {
-          if (selectedNote) void handleLockNow(selectedNote);
-        }}
-        onSaveLockSettings={async (input) => {
-          if (selectedNote) await handleSaveLockSettings(selectedNote.id, input);
-        }}
-        onCreateNote={handleCreateNote}
-      />
+      {activeView === 'trash' ? (
+        <TrashView
+          trashedNotes={trashedNotes}
+          language={settings.language}
+          platformInfo={platformInfo}
+          desktopSidebarOpen={desktopSidebarOpen}
+          onToggleDesktopSidebar={handleToggleDesktopSidebar}
+          onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+          onRestoreNote={handleRestoreNote}
+          onPermanentlyDeleteNote={handlePermanentlyDeleteNote}
+          onEmptyTrash={handleEmptyTrash}
+          onBackToNotes={() => setActiveView('editor')}
+        />
+      ) : activeView === 'settings' ? (
+        <SettingsPage
+          settings={settings}
+          platformInfo={platformInfo}
+          trashedCount={trashedNotes.length}
+          desktopSidebarOpen={desktopSidebarOpen}
+          onToggleDesktopSidebar={handleToggleDesktopSidebar}
+          onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+          onUpdateSettings={handleUpdateSettings}
+          onLockAllNotes={handleLockAllNotes}
+          onOpenTrash={() => setActiveView('trash')}
+          onResetDemo={handleResetDemo}
+          onBackToNotes={() => setActiveView('editor')}
+          appVersion={appVersion}
+          updateStatus={updateStatus}
+          availableUpdate={availableUpdate}
+          updateProgress={updateProgress}
+          updateError={updateError}
+          onCheckForUpdates={handleCheckForUpdates}
+          onInstallUpdate={handleInstallUpdate}
+        />
+      ) : (
+        <EditorPane
+          note={selectedNote}
+          language={settings.language}
+          theme={settings.theme}
+          platformInfo={platformInfo}
+          isLocked={selectedNote ? isNoteLocked(selectedNote) : false}
+          isPoppedOut={
+            selectedNote ? poppedOutIds.has(selectedNote.id) : false
+          }
+          desktopSidebarOpen={desktopSidebarOpen}
+          onToggleDesktopSidebar={handleToggleDesktopSidebar}
+          onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+          onUpdateNote={(patch) => {
+            if (selectedNote) handleUpdateNote(selectedNote.id, patch);
+          }}
+          onDeleteNote={handleDeleteNote}
+          onTogglePopout={(noteId) => void handleTogglePopout(noteId)}
+          onUnlockWithPassword={(pw) =>
+            selectedNote
+              ? handleUnlockWithPassword(selectedNote, pw)
+              : Promise.resolve(false)
+          }
+          onUnlockWithBiometric={() =>
+            selectedNote
+              ? handleUnlockWithBiometric(selectedNote)
+              : Promise.resolve(false)
+          }
+          onLockNow={() => {
+            if (selectedNote) void handleLockNow(selectedNote);
+          }}
+          onSaveLockSettings={async (input) => {
+            if (selectedNote) await handleSaveLockSettings(selectedNote.id, input);
+          }}
+          onCreateNote={handleCreateNote}
+        />
+      )}
 
       {/* Browser Prototype Floating Pop-Out Sticky Windows */}
       {!isTauri &&
@@ -603,6 +822,15 @@ function MainApp() {
             />
           );
         })}
+      <UpdateBanner
+        language={settings.language}
+        status={updateStatus}
+        availableUpdate={availableUpdate}
+        progress={updateProgress}
+        dismissed={updateDismissed}
+        onInstallUpdate={() => void handleInstallUpdate()}
+        onDismiss={() => setUpdateDismissed(true)}
+      />
     </div>
   );
 }

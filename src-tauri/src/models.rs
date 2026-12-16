@@ -15,6 +15,7 @@ pub struct NoteRecord {
     pub is_locked: bool,
     pub created_at: String,
     pub updated_at: String,
+    pub deleted_at: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -83,4 +84,11 @@ pub struct AppSettingsPatch {
 pub struct NoteEventPayload {
     pub note_id: String,
     pub action: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EmptyTrashResult {
+    pub deleted_count: usize,
+    pub skipped_locked_count: usize,
 }
