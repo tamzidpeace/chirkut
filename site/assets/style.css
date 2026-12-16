@@ -138,15 +138,18 @@ section { padding-block: 84px; }
 .band { background: color-mix(in srgb, var(--paper) 70%, var(--bg)); border-block: 1px solid var(--line); }
 
 /* Comparison */
+.table-title { font-size: 22px; margin: 32px 0 14px; }
+.table-title:first-of-type { margin-block-start: 0; }
 .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
-table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 16px; }
-th, td { padding: 15px 18px; text-align: start; border-block-end: 1px solid var(--line); vertical-align: top; }
+table { border-collapse: collapse; width: 100%; min-width: 780px; font-size: 14.5px; }
+th, td { padding: 12px 14px; text-align: start; border-block-end: 1px solid var(--line); vertical-align: top; }
 thead th { font-size: 14px; color: var(--muted); font-weight: 600; background: color-mix(in srgb, var(--paper) 60%, var(--bg)); }
 thead th.us, td.us { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
 tbody tr:last-child td, tbody tr:last-child th { border-block-end: 0; }
 tbody th { font-weight: 600; }
-.yes { color: #2f7d4f; font-weight: 700; }
+.yes { color: #2f7d4f; font-weight: 700; display: inline-flex; vertical-align: text-bottom; }
 :root[data-theme="dark"] .yes { color: #7fd3a0; }
+.soon { color: var(--muted); font-weight: 500; }
 .note { font-size: 14px; color: var(--muted); margin-block-start: 14px; }
 
 /* Feature grid */
