@@ -1,11 +1,14 @@
 # Kagoz (কাগজ)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release: Beta](https://img.shields.io/badge/Release-v0.1.0--beta.2-orange.svg)](https://github.com/tamzidpeace/kagoz/releases/tag/v0.1.0-beta.2)
+[![Release: Beta](https://img.shields.io/badge/Release-v0.1.0--beta.3-orange.svg)](https://github.com/tamzidpeace/kagoz/releases/tag/v0.1.0-beta.3)
+[![Website](https://img.shields.io/badge/Website-tamzidpeace.github.io%2Fkagoz-c8541e.svg)](https://tamzidpeace.github.io/kagoz/)
+
+Visit the project website at [tamzidpeace.github.io/kagoz](https://tamzidpeace.github.io/kagoz/) (available in [English](https://tamzidpeace.github.io/kagoz/), [বাংলা](https://tamzidpeace.github.io/kagoz/bn/), and [العربية](https://tamzidpeace.github.io/kagoz/ar/)).
 
 Kagoz is a free, open-source sticky notes app for macOS, Linux, Windows, and Android built with Tauri v2, Rust, React, TypeScript, Tailwind CSS v4, and SQLite.
 
-Most free sticky note apps give you plain text boxes without encryption, rich formatting, or builds outside one OS. Full note-taking apps, on the other hand, rarely let you pin borderless sticky notes above other windows or put encryption and cross-platform access behind paid plans. Kagoz brings floating always-on-top sticky windows, per-note AES-256-GCM encryption, rich text editing, customizable paper themes, and native English and Bengali support together in one MIT-licensed app.
+Most free sticky note apps give you plain text boxes without encryption, rich formatting, or builds outside one OS. Full note-taking apps, on the other hand, rarely let you pin borderless sticky notes above other windows or put encryption and cross-platform access behind paid plans. Kagoz brings floating always-on-top sticky windows, per-note AES-256-GCM encryption, rich text editing, customizable paper themes, and native English, Bengali, and Arabic support (with RTL layout) together in one MIT-licensed app.
 
 All notes stay in a local SQLite database today with no account required and no telemetry. Optional encrypted cloud sync across devices is planned for future releases.
 
@@ -37,9 +40,9 @@ The TipTap editor supports live markdown shortcuts, `H1` to `H3` headings, bold,
 
 You can switch between light and dark app themes, 6 paper color tints (`paper`, `butter`, `sage`, `mist`, `blush`, `clay`), 4 font families (`Sans`, `Serif`, `Mono`, `Hand`), and 4 text size presets.
 
-### Bilingual interface (English and বাংলা)
+### Trilingual interface (English, বাংলা, and العربية)
 
-Switch between English and Bengali at any time. The interface uses `Hind Siliguri` and `Noto Serif Bengali` for crisp Bengali rendering across menus, dialogs, and notes.
+Switch between English, Bengali, and Arabic at any time. Bengali uses `Hind Siliguri` and `Noto Serif Bengali`, while Arabic uses `IBM Plex Sans Arabic` and `Noto Naskh Arabic` and flips the workspace to right-to-left (`dir="rtl"`) with Arabic-Indic numerals for relative timestamps.
 
 ### Local storage today, cloud sync planned
 
@@ -56,16 +59,16 @@ Notes live in a local SQLite database running in WAL mode with zero telemetry an
 
 | Platform | Packages | Sticky mode | Unlock modes |
 | --- | --- | --- | --- |
-| macOS (`aarch64`, `x86_64`) | `Kagoz_0.1.0-beta.2_aarch64.dmg`, `Kagoz_0.1.0-beta.2_x64.dmg` | Floating always-on-top windows | Touch ID + Keychain, Master Password, Per-Note Password |
-| Linux (`amd64`) | `Kagoz_0.1.0-beta.2_amd64.deb`, `Kagoz_0.1.0-beta.2_amd64.AppImage` | Floating always-on-top windows | Polkit (`pkexec`) + Secret Service, Master Password, Per-Note Password |
+| macOS (`aarch64`, `x86_64`) | `Kagoz_0.1.0-beta.3_aarch64.dmg`, `Kagoz_0.1.0-beta.3_x64.dmg` | Floating always-on-top windows | Touch ID + Keychain, Master Password, Per-Note Password |
+| Linux (`amd64`) | `Kagoz_0.1.0-beta.3_amd64.deb`, `Kagoz_0.1.0-beta.3_amd64.AppImage` | Floating always-on-top windows | Polkit (`pkexec`) + Secret Service, Master Password, Per-Note Password |
 | Windows (`x86_64`) | `Kagoz_0.1.0_x64-setup.exe` | Floating always-on-top windows | Credential Manager + Master Password, Per-Note Password |
-| Android (`arm64-v8a`) | `Kagoz_0.1.0-beta.2_android-arm64.apk` | Single-window responsive layout | Master Password, Per-Note Password |
+| Android (`arm64-v8a`) | `Kagoz_0.1.0-beta.3_android-arm64.apk` | Single-window responsive layout | Master Password, Per-Note Password |
 
 ### macOS (Apple Silicon and Intel)
 
-1. Download the `.dmg` matching your Mac from [Releases (`v0.1.0-beta.2`)](https://github.com/tamzidpeace/kagoz/releases/tag/v0.1.0-beta.2):
-   - Apple Silicon (`M1` to `M4`): `Kagoz_0.1.0-beta.2_aarch64.dmg`
-   - Intel (`x86_64`): `Kagoz_0.1.0-beta.2_x64.dmg`
+1. Download the `.dmg` matching your Mac from [Releases (`v0.1.0-beta.3`)](https://github.com/tamzidpeace/kagoz/releases/tag/v0.1.0-beta.3):
+   - Apple Silicon (`M1` to `M4`): `Kagoz_0.1.0-beta.3_aarch64.dmg`
+   - Intel (`x86_64`): `Kagoz_0.1.0-beta.3_x64.dmg`
 2. Open the `.dmg` and drag Kagoz into your Applications folder.
 3. First-launch Gatekeeper step (macOS 15+): this beta build is ad-hoc signed without an Apple Developer ID certificate, so macOS blocks the first launch with an unidentified developer warning. On macOS 15 and later, right-clicking to open no longer bypasses Gatekeeper. Use either option below after copying the app to Applications:
    - Run this command in Terminal:
@@ -78,25 +81,25 @@ After the first launch, Kagoz opens normally.
 
 ### Linux desktop
 
-1. Download the package matching your distribution from [Releases (`v0.1.0-beta.2`)](https://github.com/tamzidpeace/kagoz/releases/tag/v0.1.0-beta.2):
+1. Download the package matching your distribution from [Releases (`v0.1.0-beta.3`)](https://github.com/tamzidpeace/kagoz/releases/tag/v0.1.0-beta.3):
    - Debian, Ubuntu, Pop!_OS, or Mint (`.deb`):
      ```bash
-     sudo apt install ./Kagoz_0.1.0-beta.2_amd64.deb
+     sudo apt install ./Kagoz_0.1.0-beta.3_amd64.deb
      ```
    - Portable Linux (`.AppImage`):
      ```bash
-     chmod +x Kagoz_0.1.0-beta.2_amd64.AppImage
-     ./Kagoz_0.1.0-beta.2_amd64.AppImage
+     chmod +x Kagoz_0.1.0-beta.3_amd64.AppImage
+     ./Kagoz_0.1.0-beta.3_amd64.AppImage
      ```
 2. Linux uses Secret Service (GNOME Keyring or KWallet via `libsecret`) for keyring storage and Polkit (`pkexec`) for device-owner unlock, along with App Master Password and Per-Note Password support.
 
 ### Windows
 
-Download `Kagoz_0.1.0_x64-setup.exe` from the [latest release](https://github.com/tamzidpeace/kagoz/releases/latest) and run the installer. The filename leaves off `beta.2` because NSIS strips pre-release suffixes. Because the installer is not code-signed yet, Windows SmartScreen may show a warning; click More info, then Run anyway. The Windows backend uses SQLite encryption, Windows Credential Manager (`keyring`), App Master Password, and Per-Note Password. Windows Hello unlock is planned next.
+Download `Kagoz_0.1.0_x64-setup.exe` from the [latest release](https://github.com/tamzidpeace/kagoz/releases/latest) and run the installer. The filename leaves off `beta.3` because NSIS strips pre-release suffixes. Because the installer is not code-signed yet, Windows SmartScreen may show a warning; click More info, then Run anyway. The Windows backend uses SQLite encryption, Windows Credential Manager (`keyring`), App Master Password, and Per-Note Password. Windows Hello unlock is planned next.
 
 ### Android
 
-1. Download `Kagoz_0.1.0-beta.2_android-arm64.apk` from [Releases (`v0.1.0-beta.2`)](https://github.com/tamzidpeace/kagoz/releases/tag/v0.1.0-beta.2).
+1. Download `Kagoz_0.1.0-beta.3_android-arm64.apk` from [Releases (`v0.1.0-beta.3`)](https://github.com/tamzidpeace/kagoz/releases/tag/v0.1.0-beta.3).
 2. Transfer or open the file on your Android device and allow Install unknown apps if prompted.
 3. Android runs in a single-window responsive layout with App Master Password and Per-Note Password encryption. Hardware Android Keystore biometric unlock is planned next.
 
@@ -150,8 +153,8 @@ pnpm run typecheck && pnpm build
 ## Roadmap
 
 - [x] `v0.1.0-beta.1`: macOS Intel (`x86_64`), Apple Silicon (`aarch64`), and Android (`arm64`) beta builds
-- [x] `v0.1.0-beta.2`: Cross-platform release adding Linux Desktop (`amd64` `.deb` and `.AppImage`), updated macOS Intel and Apple Silicon `.dmg`, and Android (`arm64`) `.apk`
-- [x] Windows `.exe` installer: built via CI (`.github/workflows/release-windows.yml`)
+- [x] `v0.1.0-beta.2`: Cross-platform release adding Linux Desktop (`amd64` `.deb` and `.AppImage`), updated macOS Intel and Apple Silicon `.dmg`, Windows `.exe`, and Android (`arm64`) `.apk`
+- [x] `v0.1.0-beta.3`: Arabic (`ar`) language with RTL layout and trilingual SEO website on GitHub Pages (`site/`)
 - [ ] Native hardware biometrics: Android Keystore biometric unlock and Windows Hello (WinRT)
 - [ ] Cloud sync: optional encrypted sync across desktop and mobile, keeping local SQLite storage as the default
 - [ ] Android release signing: dedicated release keystore for Play Store distribution and clean upgrades
