@@ -10,7 +10,7 @@ export type LockMode =
   | 'master_password'
   | 'device_biometric';
 
-export type AppLanguage = 'en' | 'bn';
+export type AppLanguage = 'en' | 'bn' | 'ar';
 
 export type AppTheme = 'light' | 'dark';
 

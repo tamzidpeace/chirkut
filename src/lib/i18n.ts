@@ -274,7 +274,97 @@ const bn: Translations = {
   linkPrompt: 'URL দিন (লিংক বাদ দিতে খালি রাখুন):',
 };
 
-export const DICTIONARY: Record<AppLanguage, Translations> = { en, bn };
+const ar: Translations = {
+  appName: 'كاغذ',
+  searchPlaceholder: 'ابحث في الملاحظات…',
+  newNote: 'ملاحظة جديدة',
+  pinnedSection: 'المثبتة',
+  notesSection: 'كل الملاحظات',
+  noNotesMatch: 'لا توجد ملاحظات مطابقة لبحثك.',
+  noNotesYet: 'لا توجد ملاحظات بعد.',
+  createFirstNote: 'أنشئ أول ملاحظة',
+  untitledNote: 'ملاحظة بلا عنوان',
+  lockedPreview: 'ملاحظة مشفّرة — افتح القفل للعرض',
+  poppedOutBadge: 'في نافذة عائمة',
+  lightMode: 'فاتح',
+  darkMode: 'داكن',
+  resetDemo: 'إعادة ضبط العرض التجريبي',
+  editedPrefix: 'عُدّلت',
+  allChangesSaved: 'تم حفظ كل التغييرات',
+  saving: 'جارٍ الحفظ…',
+  pinNote: 'تثبيت الملاحظة',
+  unpinNote: 'إلغاء التثبيت',
+  paperColor: 'لون الورقة',
+  typography: 'الخط والحجم',
+  fontLabel: 'الخط',
+  sizeLabel: 'الحجم',
+  lockSettings: 'القفل والأمان',
+  lockNow: 'اقفل الآن',
+  popOut: 'افتح ملاحظة لاصقة عائمة',
+  poppedOutActive: 'النافذة العائمة مفتوحة',
+  deleteNote: 'حذف الملاحظة',
+  confirmDeleteTitle: 'حذف هذه الملاحظة؟',
+  confirmDeleteBody: 'ستُحذف الملاحظة نهائيًا من التخزين المحلي.',
+  cancel: 'إلغاء',
+  confirm: 'حذف',
+  titlePlaceholder: 'عنوان الملاحظة…',
+  editorPlaceholder: 'ابدأ الكتابة، أو اكتب # للعناوين و - [ ] لقوائم المهام…',
+  lockedTitle: 'هذه الملاحظة مقفلة',
+  enterNotePassword: 'أدخل كلمة مرور الملاحظة لفك التشفير والقراءة.',
+  enterMasterPassword: 'أدخل كلمة المرور الرئيسية للتطبيق (تفتح كل الملاحظات المحمية بها).',
+  biometricPromptTitle: 'Touch ID / مصادقة الجهاز',
+  biometricPromptBody: 'تحقّق من هويتك عبر LocalAuthentication في macOS لفك مفتاح الملاحظة.',
+  unlockButton: 'فتح القفل',
+  unlockWithTouchId: 'الفتح بواسطة Touch ID',
+  authenticatingTouchId: 'بانتظار Touch ID…',
+  wrongPassword: 'كلمة المرور غير صحيحة. حاول مرة أخرى.',
+  passwordPlaceholder: 'أدخل كلمة المرور…',
+  hintPrefix: 'تلميح:',
+  demoPasswordPrefix: 'كلمة مرور النموذج:',
+  keyCancel: 'مسح',
+  keySubmit: 'فتح القفل',
+  securityTitle: 'أمان الملاحظة',
+  securitySubtitle: 'اختر كيف يُحمى مفتاح تشفير هذه الملاحظة (DEK).',
+  lockModeNone: 'غير مقفلة',
+  lockModeNoneDesc: 'تُقرأ فورًا دون شاشة قفل.',
+  lockModeNotePassword: 'كلمة مرور لكل ملاحظة',
+  lockModeNotePasswordDesc: 'كلمة مرور فريدة تُغلَّف بخوارزمية Argon2id لهذه الملاحظة فقط.',
+  lockModeMasterPassword: 'كلمة المرور الرئيسية للتطبيق',
+  lockModeMasterPasswordDesc: 'كلمة مرور مشتركة تُفتح مرة واحدة في كل جلسة.',
+  lockModeBiometric: 'Touch ID / كلمة مرور الجهاز',
+  lockModeBiometricDesc: 'يُخزَّن المفتاح في سلسلة مفاتيح النظام ويُحمى بمصادقة الجهاز.',
+  newPasswordLabel: 'كلمة مرور الملاحظة',
+  newPasswordPlaceholder: 'عيّن كلمة مرور لهذه الملاحظة…',
+  passwordHintLabel: 'تلميح اختياري',
+  passwordHintPlaceholder: 'مثال: اسم مقهاك المفضل',
+  masterPasswordDemoNote: 'كلمة المرور الرئيسية في النموذج هي "master".',
+  masterPasswordSetupLabel: 'أنشئ كلمة المرور الرئيسية للتطبيق',
+  masterPasswordSetupPlaceholder: 'تُدخل مرة واحدة في كل جلسة لفتح الملاحظات المحمية…',
+  masterPasswordReadyNote: 'محمية بكلمة المرور الرئيسية للتطبيق. تُفتح مرة واحدة في كل جلسة.',
+  biometricUnavailableOnPlatform: 'غير متاح في هذا النظام. استخدم كلمة المرور الرئيسية أو كلمة مرور الملاحظة.',
+  biometricFailed: 'أُلغيت مصادقة Touch ID أو الجهاز أو فشلت.',
+  alwaysOnTop: 'أبقِها فوق النوافذ الأخرى',
+  saveSecurity: 'تطبيق القفل',
+  passwordRequiredError: 'يرجى إدخال كلمة مرور لقفل الملاحظة.',
+  bringToMain: 'عرض في النافذة الرئيسية',
+  closePopout: 'إغلاق النافذة العائمة',
+  floatingStickyTag: 'لاصقة',
+  fmtH1: 'عنوان ١',
+  fmtH2: 'عنوان ٢',
+  fmtH3: 'عنوان ٣',
+  fmtBold: 'غامق',
+  fmtItalic: 'مائل',
+  fmtUnderline: 'تسطير',
+  fmtStrike: 'يتوسطه خط',
+  fmtBulletList: 'قائمة نقطية',
+  fmtOrderedList: 'قائمة مرقمة',
+  fmtTaskList: 'قائمة مهام',
+  fmtCodeBlock: 'كتلة برمجية',
+  fmtLink: 'إضافة رابط أو إزالته',
+  linkPrompt: 'أدخل الرابط (اتركه فارغًا لإزالة الرابط):',
+};
+
+export const DICTIONARY: Record<AppLanguage, Translations> = { en, bn, ar };
 
 const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 
@@ -282,37 +372,51 @@ export function toBengaliDigits(value: number | string): string {
   return String(value).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
 }
 
+const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+export function toArabicDigits(value: number | string): string {
+  return String(value).replace(/\d/g, (d) => AR_DIGITS[Number(d)] ?? d);
+}
+
+export function isRtl(lang: AppLanguage): boolean {
+  return lang === 'ar';
+}
+
+export function languageDir(lang: AppLanguage): 'ltr' | 'rtl' {
+  return isRtl(lang) ? 'rtl' : 'ltr';
+}
+
 export function formatRelativeTime(iso: string, lang: AppLanguage): string {
   const then = new Date(iso).getTime();
   const now = Date.now();
   const diffSec = Math.max(0, Math.floor((now - then) / 1000));
 
+  const pick = (en: string, bn: string, ar: string) =>
+    lang === 'bn' ? bn : lang === 'ar' ? ar : en;
+  const num = (n: number) =>
+    lang === 'bn' ? toBengaliDigits(n) : lang === 'ar' ? toArabicDigits(n) : String(n);
+
   if (diffSec < 45) {
-    return lang === 'bn' ? 'এইমাত্র' : 'Just now';
+    return pick('Just now', 'এইমাত্র', 'الآن');
   }
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) {
-    return lang === 'bn'
-      ? `${toBengaliDigits(diffMin)} মি. আগে`
-      : `${diffMin}m ago`;
+    return pick(`${diffMin}m ago`, `${num(diffMin)} মি. আগে`, `منذ ${num(diffMin)} د`);
   }
   const diffHours = Math.floor(diffMin / 60);
   if (diffHours < 24) {
-    return lang === 'bn'
-      ? `${toBengaliDigits(diffHours)} ঘ. আগে`
-      : `${diffHours}h ago`;
+    return pick(`${diffHours}h ago`, `${num(diffHours)} ঘ. আগে`, `منذ ${num(diffHours)} س`);
   }
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays === 1) {
-    return lang === 'bn' ? 'গতকাল' : 'Yesterday';
+    return pick('Yesterday', 'গতকাল', 'أمس');
   }
   if (diffDays < 7) {
-    return lang === 'bn'
-      ? `${toBengaliDigits(diffDays)} দিন আগে`
-      : `${diffDays}d ago`;
+    return pick(`${diffDays}d ago`, `${num(diffDays)} দিন আগে`, `منذ ${num(diffDays)} أيام`);
   }
 
-  return new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-US', {
+  const locale = lang === 'bn' ? 'bn-BD' : lang === 'ar' ? 'ar-SA-u-nu-arab' : 'en-US';
+  return new Intl.DateTimeFormat(locale, {
     month: 'short',
     day: 'numeric',
   }).format(new Date(iso));

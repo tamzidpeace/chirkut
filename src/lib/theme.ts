@@ -27,7 +27,7 @@ export interface ColorTokens {
 export const NOTE_COLORS: Record<NoteColor, ColorTokens> = {
   paper: {
     id: 'paper',
-    label: { en: 'Warm Paper', bn: 'সাদা কাগজ' },
+    label: { en: 'Warm Paper', bn: 'সাদা কাগজ', ar: 'ورق دافئ' },
     dot: '#D6D0C4',
     light: {
       canvas: '#FCFBF8',
@@ -44,7 +44,7 @@ export const NOTE_COLORS: Record<NoteColor, ColorTokens> = {
   },
   butter: {
     id: 'butter',
-    label: { en: 'Butter', bn: 'হলুদ' },
+    label: { en: 'Butter', bn: 'হলুদ', ar: 'أصفر' },
     dot: '#EBC85B',
     light: {
       canvas: '#FDF7DE',
@@ -61,7 +61,7 @@ export const NOTE_COLORS: Record<NoteColor, ColorTokens> = {
   },
   sage: {
     id: 'sage',
-    label: { en: 'Sage', bn: 'সবুজ' },
+    label: { en: 'Sage', bn: 'সবুজ', ar: 'أخضر' },
     dot: '#84B596',
     light: {
       canvas: '#EEF5EE',
@@ -78,7 +78,7 @@ export const NOTE_COLORS: Record<NoteColor, ColorTokens> = {
   },
   mist: {
     id: 'mist',
-    label: { en: 'Mist', bn: 'নীল' },
+    label: { en: 'Mist', bn: 'নীল', ar: 'أزرق' },
     dot: '#7FAFD9',
     light: {
       canvas: '#EDF3FA',
@@ -95,7 +95,7 @@ export const NOTE_COLORS: Record<NoteColor, ColorTokens> = {
   },
   blush: {
     id: 'blush',
-    label: { en: 'Blush', bn: 'গোলাপি' },
+    label: { en: 'Blush', bn: 'গোলাপি', ar: 'وردي' },
     dot: '#DC8E8E',
     light: {
       canvas: '#FAF0F0',
@@ -112,7 +112,7 @@ export const NOTE_COLORS: Record<NoteColor, ColorTokens> = {
   },
   clay: {
     id: 'clay',
-    label: { en: 'Clay', bn: 'মাটি' },
+    label: { en: 'Clay', bn: 'মাটি', ar: 'طيني' },
     dot: '#D49B6A',
     light: {
       canvas: '#F9F1E8',
@@ -152,26 +152,26 @@ export interface FontFamilyOption {
 export const FONT_FAMILIES: Record<NoteFontFamily, FontFamilyOption> = {
   sans: {
     id: 'sans',
-    label: { en: 'Sans', bn: 'স্যান্স' },
+    label: { en: 'Sans', bn: 'স্যান্স', ar: 'بسيط' },
     sample: 'Aa অ',
     cssFamily:
       '"Plus Jakarta Sans", "Hind Siliguri", -apple-system, BlinkMacSystemFont, sans-serif',
   },
   serif: {
     id: 'serif',
-    label: { en: 'Serif', bn: 'সেরিফ' },
+    label: { en: 'Serif', bn: 'সেরিফ', ar: 'نسخ' },
     sample: 'Aa অ',
     cssFamily: '"Newsreader", "Noto Serif Bengali", Georgia, serif',
   },
   mono: {
     id: 'mono',
-    label: { en: 'Mono', bn: 'মনো' },
+    label: { en: 'Mono', bn: 'মনো', ar: 'أحادي' },
     sample: 'Aa অ',
     cssFamily: '"JetBrains Mono", "Hind Siliguri", ui-monospace, monospace',
   },
   hand: {
     id: 'hand',
-    label: { en: 'Hand', bn: 'হাতের লেখা' },
+    label: { en: 'Hand', bn: 'হাতের লেখা', ar: 'خط اليد' },
     sample: 'Aa অ',
     cssFamily: '"Kalam", "Hind Siliguri", cursive',
   },
