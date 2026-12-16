@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import type { AppLanguage, NoteRecord } from '../types/note';
 import { DICTIONARY } from '../lib/i18n';
-import { isTauriRuntime } from '../lib/runtime';
 
 interface DeleteAuthModalProps {
   note: NoteRecord;
@@ -28,7 +27,6 @@ export function DeleteAuthModal({
   onConfirm,
 }: DeleteAuthModalProps) {
   const t = DICTIONARY[language];
-  const isTauri = isTauriRuntime();
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -84,7 +82,6 @@ export function DeleteAuthModal({
       : t.enterNotePassword;
   const confirmLabel =
     mode === 'permanent' ? t.confirmDeleteForever : t.confirmMoveToTrash;
-  const demoHintValue = isMaster ? 'master' : note.mockPassword ?? 'kagoz';
 
   return (
     <div
@@ -206,15 +203,6 @@ export function DeleteAuthModal({
                 <span className="font-medium">{t.hintPrefix}</span>{' '}
                 {note.passwordHint}
               </p>
-            )}
-
-            {!isTauri && (
-              <div className="text-[11px] text-stone-400 dark:text-stone-500">
-                {t.demoPasswordPrefix}{' '}
-                <code className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-stone-600 dark:bg-stone-800 dark:text-stone-300">
-                  {demoHintValue}
-                </code>
-              </div>
             )}
 
             <div className="flex justify-end gap-2 pt-2">

@@ -9,6 +9,10 @@ use crate::error::AppError;
 use crate::models::{AppSettings, AppSettingsPatch, NotePatch};
 
 pub const TRASH_RETENTION_DAYS: i64 = 30;
+const WELCOME_NOTE_ID: &str = "note-welcome";
+const LEGACY_WELCOME_TITLE: &str = "Welcome to Kagoz / কাগজে স্বাগতম";
+const WELCOME_TITLE: &str = "Welcome to Chirkut / চিরকুটে স্বাগতম";
+const WELCOME_HTML: &str = r#"<p>Welcome to <strong>Chirkut</strong> — your local-first, AES-256-GCM encrypted sticky notes workspace.</p><ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked"><span></span></label><div><p>All notes are stored locally in SQLite (WAL mode)</p></div></li><li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Click the <strong>Lock</strong> icon in the toolbar to protect any note with a password, Master Password, or Touch ID</p></div></li><li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Click <strong>Sticky</strong> to float this note in its own native window on your desktop</p></div></li></ul><blockquote>বাংলা, ইংরেজি ও আরবি তিন ভাষাতেই লিখতে পারেন — <code>EN / বাং / عربي</code> বাটনে ক্লিক করে ভাষা পরিবর্তন করুন।</blockquote>"#;
 
 #[derive(Debug, Clone)]
 pub struct RawNoteRow {
@@ -151,8 +155,6 @@ impl Database {
                 conn.query_row("SELECT COUNT(*) FROM notes", [], |row| row.get(0))?;
             if count == 0 {
                 let now = Utc::now().to_rfc3339();
-                let welcome_id = "note-welcome";
-                let welcome_html = r#"<p>Welcome to <strong>Chirkut</strong> — your local-first, AES-256-GCM encrypted sticky notes workspace.</p><ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked="checked"><span></span></label><div><p>All notes are stored locally in SQLite (WAL mode)</p></div></li><li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Click the <strong>Lock</strong> icon in the toolbar to protect any note with a password, Master Password, or Touch ID</p></div></li><li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Click <strong>Sticky</strong> to float this note in its own native window on your desktop</p></div></li></ul><blockquote>বাংলা, ইংরেজি ও আরবি তিন ভাষাতেই লিখতে পারেন — <code>EN / বাং / عربي</code> বাটনে ক্লিক করে ভাষা পরিবর্তন করুন।</blockquote>"#;
 
                 conn.execute(
                     r#"
@@ -162,9 +164,9 @@ impl Database {
                     ) VALUES (?1, ?2, ?3, 0, 'butter', 'sans', 'md', 'none', 1, ?4, ?5)
                     "#,
                     params![
-                        welcome_id,
-                        "Welcome to Chirkut / চিরকুটে স্বাগতম",
-                        welcome_html,
+                        WELCOME_NOTE_ID,
+                        WELCOME_TITLE,
+                        WELCOME_HTML,
                         &now,
                         &now
                     ],
@@ -172,12 +174,37 @@ impl Database {
 
                 conn.execute(
                     "UPDATE settings SET last_selected_note_id = ?1 WHERE id = 1",
-                    params![welcome_id],
+                    params![WELCOME_NOTE_ID],
                 )?;
             }
 
             conn.execute(
                 "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('seeded_v1', X'01')",
+                [],
+            )?;
+        }
+
+        let rebranded: Option<Vec<u8>> = conn
+            .query_row(
+                "SELECT value FROM app_meta WHERE key = 'rebrand_welcome_v1'",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?;
+
+        if rebranded.is_none() {
+            conn.execute(
+                "UPDATE notes SET title = ?1, content_plain = ?2 WHERE id = ?3 AND title = ?4 AND is_encrypted = 0",
+                params![
+                    WELCOME_TITLE,
+                    WELCOME_HTML,
+                    WELCOME_NOTE_ID,
+                    LEGACY_WELCOME_TITLE
+                ],
+            )?;
+
+            conn.execute(
+                "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('rebrand_welcome_v1', X'01')",
                 [],
             )?;
         }
@@ -933,5 +960,58 @@ mod tests {
         assert_eq!(skipped_locked, 1);
         assert!(db.get_raw_note(&plain_note.id).is_err());
         assert!(db.get_raw_note(&locked_note.id).is_ok());
+    }
+
+    #[test]
+    fn migrates_legacy_kagoz_welcome_note() {
+        let dir = std::env::temp_dir().join(format!("chirkut-test-{}", Uuid::new_v4()));
+        let db_path = dir.join("kagoz.db");
+
+        {
+            let db = Database::open(&db_path).expect("open db");
+            let conn = db.conn.lock().unwrap();
+            conn.execute(
+                "UPDATE notes SET title = ?1, content_plain = '<p>Old Kagoz body</p>' WHERE id = ?2",
+                params![LEGACY_WELCOME_TITLE, WELCOME_NOTE_ID],
+            )
+            .unwrap();
+            conn.execute("DELETE FROM app_meta WHERE key = 'rebrand_welcome_v1'", [])
+                .unwrap();
+        }
+
+        let reopened = Database::open(&db_path).expect("reopen db");
+        let note = reopened.get_raw_note(WELCOME_NOTE_ID).expect("welcome note");
+        assert_eq!(note.title, WELCOME_TITLE);
+        assert!(note.content_plain.contains("Chirkut"));
+        assert!(!note.title.contains("Kagoz"));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn preserves_user_edited_welcome_note() {
+        let dir = std::env::temp_dir().join(format!("chirkut-test-{}", Uuid::new_v4()));
+        let db_path = dir.join("kagoz.db");
+        let custom_title = "My Personal Scratchpad";
+        let custom_body = "<p>Keep my notes safe</p>";
+
+        {
+            let db = Database::open(&db_path).expect("open db");
+            let conn = db.conn.lock().unwrap();
+            conn.execute(
+                "UPDATE notes SET title = ?1, content_plain = ?2 WHERE id = ?3",
+                params![custom_title, custom_body, WELCOME_NOTE_ID],
+            )
+            .unwrap();
+            conn.execute("DELETE FROM app_meta WHERE key = 'rebrand_welcome_v1'", [])
+                .unwrap();
+        }
+
+        let reopened = Database::open(&db_path).expect("reopen db");
+        let note = reopened.get_raw_note(WELCOME_NOTE_ID).expect("welcome note");
+        assert_eq!(note.title, custom_title);
+        assert_eq!(note.content_plain, custom_body);
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

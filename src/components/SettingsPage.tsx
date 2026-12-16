@@ -1,11 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   ArrowUpCircle,
   Check,
   Download,
   ExternalLink,
+  FileJson,
   Fingerprint,
+  HardDrive,
   Keyboard,
   Lock,
   Menu,
@@ -14,11 +16,12 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
-  RotateCcw,
   Settings,
   ShieldCheck,
+  Smartphone,
   Sun,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import type { AppLanguage, AppSettings } from '../types/note';
 import type {
@@ -35,9 +38,15 @@ import {
   NOTE_COLORS,
   NOTE_COLOR_ORDER,
 } from '../lib/theme';
-import { noteRepository } from '../lib/repository';
+import {
+  exportWebBackup,
+  importWebBackup,
+  noteRepository,
+} from '../lib/repository';
 import { isTauriRuntime } from '../lib/runtime';
 import { DEFAULT_PLATFORM_INFO, type PlatformInfo } from '../lib/platform';
+import { promptPwaInstall, usePwaState } from '../lib/pwa';
+import { isStoragePersisted } from '../lib/webDb';
 
 const LANGUAGE_CHOICES: { id: AppLanguage; label: string }[] = [
   { id: 'en', label: 'English' },
@@ -55,7 +64,7 @@ interface SettingsPageProps {
   onUpdateSettings: (patch: Partial<AppSettings>) => Promise<void>;
   onLockAllNotes: () => Promise<void>;
   onOpenTrash: () => void;
-  onResetDemo: () => Promise<void>;
+  onBackupImported?: () => Promise<void>;
   onBackToNotes: () => void;
   appVersion: string;
   updateStatus: UpdateStatus;
@@ -76,7 +85,7 @@ export function SettingsPage({
   onUpdateSettings,
   onLockAllNotes,
   onOpenTrash,
-  onResetDemo,
+  onBackupImported,
   onBackToNotes,
   appVersion,
   updateStatus,
@@ -107,10 +116,73 @@ export function SettingsPage({
   const [masterError, setMasterError] = useState<string | null>(null);
   const [masterSuccess, setMasterSuccess] = useState(false);
   const [lockAllDone, setLockAllDone] = useState(false);
+  const [persistedStorage, setPersistedStorage] = useState<boolean | null>(null);
+  const [backupStatus, setBackupStatus] = useState<{
+    kind: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const backupFileInputRef = useRef<HTMLInputElement>(null);
+  const pwaState = usePwaState();
 
   useEffect(() => {
     void noteRepository.hasMasterPassword().then(setHasMaster);
-  }, []);
+    if (!isTauri) {
+      void isStoragePersisted().then(setPersistedStorage);
+    }
+  }, [isTauri]);
+
+  const handleExportBackup = async () => {
+    if (backupBusy) return;
+    setBackupBusy(true);
+    setBackupStatus(null);
+    try {
+      const json = await exportWebBackup();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `chirkut-backup-${dateStamp}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      setBackupStatus({ kind: 'success', message: t.backupExported });
+    } catch (err) {
+      setBackupStatus({
+        kind: 'error',
+        message: err instanceof Error ? err.message : t.backupImportFailed,
+      });
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const handleImportBackup = async (file: File) => {
+    if (backupBusy) return;
+    setBackupBusy(true);
+    setBackupStatus(null);
+    try {
+      const text = await file.text();
+      const { imported, skipped } = await importWebBackup(text);
+      await noteRepository.hasMasterPassword().then(setHasMaster);
+      if (onBackupImported) {
+        await onBackupImported();
+      }
+      const message = t.backupImportedResult
+        .replace('{imported}', formatCount(imported))
+        .replace('{skipped}', formatCount(skipped));
+      setBackupStatus({ kind: 'success', message });
+    } catch (err) {
+      setBackupStatus({
+        kind: 'error',
+        message: err instanceof Error ? err.message : t.backupImportFailed,
+      });
+    } finally {
+      setBackupBusy(false);
+    }
+  };
 
   const formatCount = (n: number) =>
     language === 'bn'
@@ -570,20 +642,125 @@ export function SettingsPage({
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>{t.settingsOpenTrash}</span>
                 </button>
-
-                {!isTauri && (
-                  <button
-                    type="button"
-                    onClick={() => void onResetDemo()}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700 cursor-pointer"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>{t.resetDemo}</span>
-                  </button>
-                )}
               </div>
             </div>
           </section>
+
+          {/* 4b. Web Backup & PWA Install (Web-only) */}
+          {!isTauri && (
+            <>
+              <section className="rounded-2xl border border-stone-200/90 bg-white/85 p-5 shadow-xs dark:border-stone-800 dark:bg-stone-900/75">
+                <div className="mb-3 flex items-center gap-2.5">
+                  <FileJson className="h-4 w-4 text-stone-500 dark:text-stone-400" />
+                  <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                    {t.settingsBackupSection}
+                  </h2>
+                </div>
+
+                <div className="space-y-3">
+                  <p className="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+                    {t.settingsBackupDesc}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={backupBusy}
+                      onClick={() => void handleExportBackup()}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-stone-800 disabled:opacity-60 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>{t.exportBackupBtn}</span>
+                    </button>
+
+                    <input
+                      ref={backupFileInputRef}
+                      type="file"
+                      accept=".json,application/json"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (file) {
+                          void handleImportBackup(file);
+                        }
+                      }}
+                    />
+
+                    <button
+                      type="button"
+                      disabled={backupBusy}
+                      onClick={() => backupFileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-100 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700 cursor-pointer"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>{t.importBackupBtn}</span>
+                    </button>
+                  </div>
+
+                  {backupStatus && (
+                    <p
+                      className={`text-xs font-medium ${
+                        backupStatus.kind === 'success'
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {backupStatus.message}
+                    </p>
+                  )}
+
+                  {persistedStorage !== null && (
+                    <div className="flex items-center gap-2 border-t border-stone-100 pt-2.5 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400">
+                      <HardDrive className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        <strong>{t.storagePersistedLabel}:</strong>{' '}
+                        {persistedStorage
+                          ? t.storagePersistedYes
+                          : t.storagePersistedDefault}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              <section className="rounded-2xl border border-stone-200/90 bg-white/85 p-5 shadow-xs dark:border-stone-800 dark:bg-stone-900/75">
+                <div className="mb-3 flex items-center gap-2.5">
+                  <Smartphone className="h-4 w-4 text-stone-500 dark:text-stone-400" />
+                  <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                    {t.settingsPwaInstallTitle}
+                  </h2>
+                </div>
+
+                {pwaState.isStandalone ? (
+                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                    <Check className="h-3.5 w-3.5" />
+                    <span>{t.settingsPwaInstalled}</span>
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+                      {pwaState.canInstall
+                        ? t.settingsPwaInstallDesc
+                        : pwaState.isIosSafari
+                          ? t.settingsPwaIosHint
+                          : t.settingsPwaBrowserMenuHint}
+                    </p>
+                    {pwaState.canInstall && (
+                      <button
+                        type="button"
+                        onClick={() => void promptPwaInstall()}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>{t.settingsPwaInstallBtn}</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
 
           {/* 5. Keyboard Shortcuts */}
           {!platformInfo.isMobile && (
@@ -621,8 +798,9 @@ export function SettingsPage({
             </section>
           )}
 
-          {/* 6. App Updates */}
-          <section className="rounded-2xl border border-stone-200/90 bg-white/85 p-5 shadow-xs dark:border-stone-800 dark:bg-stone-900/75">
+          {/* 6. App Updates (Native Desktop / Android) */}
+          {isTauri && (
+            <section className="rounded-2xl border border-stone-200/90 bg-white/85 p-5 shadow-xs dark:border-stone-800 dark:bg-stone-900/75">
             <div className="mb-3 flex items-center gap-2.5">
               <ArrowUpCircle className="h-4 w-4 text-stone-500 dark:text-stone-400" />
               <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
@@ -738,6 +916,7 @@ export function SettingsPage({
               )}
             </div>
           </section>
+          )}
 
           {/* 7. About */}
           <section className="rounded-2xl border border-stone-200/90 bg-white/85 p-5 shadow-xs dark:border-stone-800 dark:bg-stone-900/75">
@@ -745,7 +924,7 @@ export function SettingsPage({
               {t.settingsAboutSection}
             </h2>
             <p className="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
-              {t.settingsLocalFirstDesc}
+              {isTauri ? t.settingsLocalFirstDesc : t.settingsWebLocalFirstDesc}
             </p>
             <div className="mt-3 flex flex-wrap gap-4 text-xs text-stone-600 dark:text-stone-300">
               <span>

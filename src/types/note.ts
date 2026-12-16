@@ -23,8 +23,6 @@ export interface NoteRecord {
   fontSize: NoteFontSize;
   lockMode: LockMode;
   passwordHint?: string;
-  /** Prototype-only mock password for per-note lock mode (replaced by Argon2id wrapped DEK in Rust). */
-  mockPassword?: string;
   isPinned: boolean;
   isLocked?: boolean;
   createdAt: string;
@@ -41,8 +39,6 @@ export interface AppSettings {
   lastSelectedNoteId: string | null;
   language: AppLanguage;
   theme: AppTheme;
-  /** Prototype-only master password (default: 'master'). */
-  masterPasswordMock?: string;
   defaultColor: NoteColor;
   defaultFontFamily: NoteFontFamily;
   defaultFontSize: NoteFontSize;
