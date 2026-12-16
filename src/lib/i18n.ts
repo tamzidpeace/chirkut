@@ -170,6 +170,27 @@ export interface Translations {
   updateError: string;
   updateDismiss: string;
   updateAutoNote: string;
+  // Web PWA & JSON Backup
+  settingsBackupSection: string;
+  settingsBackupDesc: string;
+  exportBackupBtn: string;
+  importBackupBtn: string;
+  backupExported: string;
+  backupImportedResult: string;
+  backupImportFailed: string;
+  storagePersistedLabel: string;
+  storagePersistedYes: string;
+  storagePersistedDefault: string;
+  settingsPwaInstallTitle: string;
+  settingsPwaInstallDesc: string;
+  settingsPwaInstallBtn: string;
+  settingsPwaIosHint: string;
+  settingsPwaBrowserMenuHint: string;
+  settingsPwaInstalled: string;
+  pwaUpdateTitle: string;
+  pwaUpdateDesc: string;
+  pwaReloadNow: string;
+  settingsWebLocalFirstDesc: string;
 }
 
 const en: Translations = {
@@ -334,6 +355,26 @@ const en: Translations = {
   updateError: 'Could not check for updates.',
   updateDismiss: 'Later',
   updateAutoNote: 'Desktop builds (macOS, Windows, Linux AppImage) update directly in-app; Android and .deb link to GitHub Releases.',
+  settingsBackupSection: 'Backup & Restore (JSON)',
+  settingsBackupDesc: 'Export your notes and encrypted ciphertexts to a JSON backup file, or restore a backup into this browser.',
+  exportBackupBtn: 'Export Backup (.json)',
+  importBackupBtn: 'Import Backup (.json)',
+  backupExported: 'Backup file downloaded.',
+  backupImportedResult: 'Imported {imported} notes ({skipped} skipped).',
+  backupImportFailed: 'Could not import backup file.',
+  storagePersistedLabel: 'Browser Storage Persistence',
+  storagePersistedYes: 'Protected (persistent storage enabled)',
+  storagePersistedDefault: 'Best-effort (install PWA or export backups regularly)',
+  settingsPwaInstallTitle: 'Install Web App (PWA)',
+  settingsPwaInstallDesc: 'Install Chirkut on your home screen or desktop for offline access without native installers.',
+  settingsPwaInstallBtn: 'Install Chirkut',
+  settingsPwaIosHint: 'On iPhone/iPad Safari, tap Share and choose "Add to Home Screen".',
+  settingsPwaBrowserMenuHint: 'Open your browser menu and select "Install App" or "Add to Home Screen".',
+  settingsPwaInstalled: 'Installed as an offline web app',
+  pwaUpdateTitle: 'New web version available',
+  pwaUpdateDesc: 'Reload Chirkut to apply the latest offline update.',
+  pwaReloadNow: 'Reload & Update',
+  settingsWebLocalFirstDesc: 'Local-first browser IndexedDB storage with Web Crypto AES-256-GCM + PBKDF2 per-note encryption and zero telemetry.',
 };
 
 const bn: Translations = {
@@ -498,6 +539,26 @@ const bn: Translations = {
   updateError: 'আপডেট চেক করা যায়নি।',
   updateDismiss: 'পরে',
   updateAutoNote: 'ডেক্সটপ বিল্ড (macOS, Windows, Linux AppImage) সরাসরি অ্যাপের ভেতর থেকে আপডেট হয়; Android ও .deb এর জন্য GitHub Releases লিংক খোলে।',
+  settingsBackupSection: 'ব্যাকআপ ও রিস্টোর (JSON)',
+  settingsBackupDesc: 'সব নোট এবং এনক্রিপ্টেড ডেটা JSON ফাইলে ব্যাকআপ রাখুন, অথবা আগের ব্যাকআপ এই ব্রাউজারে রিস্টোর করুন।',
+  exportBackupBtn: 'ব্যাকআপ এক্সপোর্ট (.json)',
+  importBackupBtn: 'ব্যাকআপ ইম্পোর্ট (.json)',
+  backupExported: 'ব্যাকআপ ফাইল ডাউনলোড হয়েছে।',
+  backupImportedResult: '{imported}টি নোট ইম্পোর্ট হয়েছে ({skipped}টি স্কিপ করা হয়েছে)।',
+  backupImportFailed: 'ব্যাকআপ ফাইল ইম্পোর্ট করা যায়নি।',
+  storagePersistedLabel: 'ব্রাউজার স্টোরেজ স্থায়িত্ব',
+  storagePersistedYes: 'সুরক্ষিত (Persistent storage চালু)',
+  storagePersistedDefault: 'সাধারণ মোড (PWA ইনস্টল করুন বা নিয়মিত ব্যাকআপ রাখুন)',
+  settingsPwaInstallTitle: 'ওয়েব অ্যাপ (PWA) ইনস্টল করুন',
+  settingsPwaInstallDesc: 'নেটিভ অ্যাপ ইনস্টল না করেই অফলাইনে ব্যবহারের জন্য চিরকুটকে হোম স্ক্রিন বা ডেক্সটপে ইনস্টল করুন।',
+  settingsPwaInstallBtn: 'চিরকুট ইনস্টল করুন',
+  settingsPwaIosHint: 'iPhone/iPad Safari-তে Share বাটনে ট্যাপ করে "Add to Home Screen" বেছে নিন।',
+  settingsPwaBrowserMenuHint: 'ব্রাউজারের মেনু খুলে "Install App" বা "Add to Home Screen" নির্বাচন করুন।',
+  settingsPwaInstalled: 'অফলাইন ওয়েব অ্যাপ হিসেবে ইনস্টল করা আছে',
+  pwaUpdateTitle: 'ওয়েব অ্যাপের নতুন ভার্সন এসেছে',
+  pwaUpdateDesc: 'নতুন অফলাইন আপডেটটি চালু করতে চিরকুট রিলোড করুন।',
+  pwaReloadNow: 'রিলোড ও আপডেট',
+  settingsWebLocalFirstDesc: 'ব্রাউজার IndexedDB-তে লোকাল-ফার্স্ট স্টোরেজ, Web Crypto AES-256-GCM + PBKDF2 এনক্রিপশন এবং শূন্য টেলিমেট্রি।',
 };
 
 const ar: Translations = {
@@ -662,6 +723,26 @@ const ar: Translations = {
   updateError: 'تعذّر التحقق من التحديثات.',
   updateDismiss: 'لاحقًا',
   updateAutoNote: 'إصدارات سطح المكتب (macOS وWindows وLinux AppImage) تتحدّث مباشرة داخل التطبيق؛ أما Android و.deb فتفتح صفحة GitHub Releases.',
+  settingsBackupSection: 'النسخ الاحتياطي والاستعادة (JSON)',
+  settingsBackupDesc: 'صدّر ملاحظاتك وبياناتك المشفّرة إلى ملف JSON احتياطي، أو استعد نسخة سابقة إلى هذا المتصفح.',
+  exportBackupBtn: 'تصدير نسخة احتياطية (.json)',
+  importBackupBtn: 'استيراد نسخة احتياطية (.json)',
+  backupExported: 'تم تنزيل ملف النسخ الاحتياطي.',
+  backupImportedResult: 'تم استيراد {imported} ملاحظة (وتخطي {skipped}).',
+  backupImportFailed: 'تعذّر استيراد ملف النسخ الاحتياطي.',
+  storagePersistedLabel: 'ثبات تخزين المتصفح',
+  storagePersistedYes: 'محمي (التخزين الدائم مفعّل)',
+  storagePersistedDefault: 'عادي (ثبّت PWA أو صدّر نسخًا احتياطية بانتظام)',
+  settingsPwaInstallTitle: 'تثبيت تطبيق الويب (PWA)',
+  settingsPwaInstallDesc: 'ثبّت تشيركوت على شاشتك الرئيسية أو سطح المكتب للعمل دون إنترنت بدون مثبّتات تقليدية.',
+  settingsPwaInstallBtn: 'تثبيت تشيركوت',
+  settingsPwaIosHint: 'على متصفح Safari في iPhone/iPad، اضغط على مشاركة ثم اختر "إضافة إلى الشاشة الرئيسية".',
+  settingsPwaBrowserMenuHint: 'افتح قائمة المتصفح واختر "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".',
+  settingsPwaInstalled: 'مثبّت كتطبيق ويب يعمل دون إنترنت',
+  pwaUpdateTitle: 'يتوفر إصدار ويب جديد',
+  pwaUpdateDesc: 'أعد تحميل تشيركوت لتطبيق أحدث إصدار دون اتصال.',
+  pwaReloadNow: 'إعادة التحميل والتحديث',
+  settingsWebLocalFirstDesc: 'تخزين محلي في IndexedDB بالمتصفح مع تشفير AES-256-GCM وPBKDF2 عبر Web Crypto بدون أي تتبع.',
 };
 
 export const DICTIONARY: Record<AppLanguage, Translations> = { en, bn, ar };

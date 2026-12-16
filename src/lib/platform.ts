@@ -29,12 +29,20 @@ export interface PlatformAdapter {
 
 class BrowserPlatformAdapter implements PlatformAdapter {
   async getPlatformInfo(): Promise<PlatformInfo> {
-    return DEFAULT_PLATFORM_INFO;
+    const isMobile =
+      typeof window !== 'undefined' &&
+      (window.matchMedia('(max-width: 767px)').matches ||
+        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+    return {
+      os: 'web',
+      isMobile,
+      supportsMultiWindow: !isMobile,
+      supportsBiometric: false,
+    };
   }
 
   async authenticateBiometric(_reason: string): Promise<boolean> {
-    await new Promise((resolve) => setTimeout(resolve, 650));
-    return true;
+    return false;
   }
 
   async openStickyWindow(_noteId: string): Promise<void> {}

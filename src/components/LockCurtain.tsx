@@ -9,7 +9,6 @@ import {
 } from 'lucide-react';
 import type { AppLanguage, NoteRecord } from '../types/note';
 import { DICTIONARY } from '../lib/i18n';
-import { isTauriRuntime } from '../lib/runtime';
 
 interface LockCurtainProps {
   note: NoteRecord;
@@ -27,7 +26,6 @@ export function LockCurtain({
   onUnlockWithBiometric,
 }: LockCurtainProps) {
   const t = DICTIONARY[language];
-  const isTauri = isTauriRuntime();
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -67,8 +65,6 @@ export function LockCurtain({
     : isMaster
       ? t.enterMasterPassword
       : t.enterNotePassword;
-
-  const demoHintValue = isMaster ? 'master' : note.mockPassword ?? 'kagoz';
 
   return (
     <div
@@ -213,15 +209,6 @@ export function LockCurtain({
                 </kbd>
               </button>
             </div>
-
-            {!isTauri && (
-              <div className="border-t border-stone-100 pt-2.5 text-[11px] text-stone-400 dark:border-stone-800 dark:text-stone-500">
-                {t.demoPasswordPrefix}{' '}
-                <code className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-stone-600 dark:bg-stone-800 dark:text-stone-300">
-                  {demoHintValue}
-                </code>
-              </div>
-            )}
           </form>
         )}
       </div>

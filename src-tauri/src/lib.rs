@@ -79,5 +79,5 @@ pub fn run() {
             commands::windows::list_open_sticky_windows,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Kagoz");
+        .expect("error while running Chirkut");
 }

@@ -6,7 +6,6 @@ import {
   Moon,
   Pin,
   Plus,
-  RotateCcw,
   Search,
   Settings,
   ShieldCheck,
@@ -51,7 +50,6 @@ interface SidebarProps {
   onLanguageChange: (lang: AppLanguage) => void;
   theme: AppTheme;
   onThemeToggle: () => void;
-  onResetDemo: () => void;
   unlockedNoteIds: Set<string>;
   masterUnlocked: boolean;
   poppedOutIds: Set<string>;
@@ -94,7 +92,6 @@ export function Sidebar({
   onLanguageChange,
   theme,
   onThemeToggle,
-  onResetDemo,
   unlockedNoteIds,
   masterUnlocked,
   poppedOutIds,
@@ -390,7 +387,7 @@ export function Sidebar({
         </button>
       </div>
 
-      {/* Footer: Theme + Language Switcher + Reset */}
+      {/* Footer: Theme + Language Switcher */}
       <div className="flex items-center justify-between gap-2 border-t border-stone-200/80 px-3 py-2.5 dark:border-stone-800">
         <div className="flex items-center gap-1">
           <button
@@ -406,17 +403,6 @@ export function Sidebar({
             )}
             <span>{theme === 'light' ? t.darkMode : t.lightMode}</span>
           </button>
-
-          {!isTauri && (
-            <button
-              type="button"
-              onClick={onResetDemo}
-              title={t.resetDemo}
-              className="rounded-lg p-1.5 text-stone-400 transition hover:bg-stone-200/70 hover:text-stone-700 dark:text-stone-500 dark:hover:bg-stone-800 dark:hover:text-stone-200 cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
-          )}
         </div>
 
         {/* Language toggle: EN / বাং / عربي */}

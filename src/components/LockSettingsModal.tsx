@@ -9,7 +9,6 @@ import {
 import type { AppLanguage, LockMode, NoteRecord } from '../types/note';
 import { DICTIONARY } from '../lib/i18n';
 import { noteRepository, type SetNoteLockInput } from '../lib/repository';
-import { isTauriRuntime } from '../lib/runtime';
 
 interface LockSettingsModalProps {
   note: NoteRecord;
@@ -27,9 +26,8 @@ export function LockSettingsModal({
   onSave,
 }: LockSettingsModalProps) {
   const t = DICTIONARY[language];
-  const isTauri = isTauriRuntime();
   const [mode, setMode] = useState<LockMode>(note.lockMode);
-  const [password, setPassword] = useState(note.mockPassword ?? '');
+  const [password, setPassword] = useState('');
   const [masterPassword, setMasterPassword] = useState('');
   const [hasMaster, setHasMaster] = useState<boolean>(true);
   const [needsMasterPrompt, setNeedsMasterPrompt] = useState(false);
@@ -38,12 +36,11 @@ export function LockSettingsModal({
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!isTauri) return;
     void noteRepository.hasMasterPassword().then((configured) => {
       setHasMaster(configured);
       setNeedsMasterPrompt(!configured);
     });
-  }, [isTauri]);
+  }, []);
 
   const options: Array<{
     id: LockMode;
@@ -84,7 +81,6 @@ export function LockSettingsModal({
       return;
     }
     if (
-      isTauri &&
       mode === 'master_password' &&
       (!hasMaster || needsMasterPrompt) &&
       !masterPassword.trim()
@@ -228,37 +224,31 @@ export function LockSettingsModal({
           )}
 
           {mode === 'master_password' &&
-            (isTauri ? (
-              needsMasterPrompt || !hasMaster ? (
-                <div className="mt-3 space-y-1.5 rounded-xl border border-stone-200 bg-stone-50/80 p-3 dark:border-stone-700 dark:bg-stone-800/40">
-                  <label className="block text-xs font-medium text-stone-700 dark:text-stone-300">
-                    {!hasMaster
-                      ? t.masterPasswordSetupLabel
-                      : t.enterMasterPassword}
-                  </label>
-                  <input
-                    type="password"
-                    value={masterPassword}
-                    onChange={(e) => {
-                      setMasterPassword(e.target.value);
-                      setError(null);
-                    }}
-                    placeholder={
-                      !hasMaster
-                        ? t.masterPasswordSetupPlaceholder
-                        : t.passwordPlaceholder
-                    }
-                    className="w-full rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm text-stone-900 outline-none focus:border-stone-400 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-                  />
-                </div>
-              ) : (
-                <p className="rounded-lg bg-stone-100 px-3 py-2 text-xs text-stone-600 dark:bg-stone-800 dark:text-stone-300">
-                  {t.masterPasswordReadyNote}
-                </p>
-              )
+            (needsMasterPrompt || !hasMaster ? (
+              <div className="mt-3 space-y-1.5 rounded-xl border border-stone-200 bg-stone-50/80 p-3 dark:border-stone-700 dark:bg-stone-800/40">
+                <label className="block text-xs font-medium text-stone-700 dark:text-stone-300">
+                  {!hasMaster
+                    ? t.masterPasswordSetupLabel
+                    : t.enterMasterPassword}
+                </label>
+                <input
+                  type="password"
+                  value={masterPassword}
+                  onChange={(e) => {
+                    setMasterPassword(e.target.value);
+                    setError(null);
+                  }}
+                  placeholder={
+                    !hasMaster
+                      ? t.masterPasswordSetupPlaceholder
+                      : t.passwordPlaceholder
+                  }
+                  className="w-full rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm text-stone-900 outline-none focus:border-stone-400 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+                />
+              </div>
             ) : (
               <p className="rounded-lg bg-stone-100 px-3 py-2 text-xs text-stone-600 dark:bg-stone-800 dark:text-stone-300">
-                {t.masterPasswordDemoNote}
+                {t.masterPasswordReadyNote}
               </p>
             ))}
 

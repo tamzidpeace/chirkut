@@ -11,7 +11,7 @@ on:
       tag_name:
         description: 'Release tag name (e.g. v0.1.0-beta.3)'
         required: false
-        default: 'v0.1.0-beta.2'
+        default: 'v0.1.0-beta.5'
 
 permissions:
   contents: write
@@ -100,7 +100,7 @@ jobs:
         with:
           tagName: ${{ inputs.tag_name || github.ref_name }}
           releaseName: 'Chirkut ${{ inputs.tag_name || github.ref_name }}'
-          prerelease: true
+          prerelease: false
           args: ${{ matrix.args }}
           uploadPlainBinary: false
 

@@ -1,6 +1,8 @@
 # Dependencies & frontend build
 node_modules/
 dist/
+dist-pwa/
+_pages/
 *.local
 .DS_Store
 *.log

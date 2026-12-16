@@ -34,8 +34,10 @@ import { EditorPane } from './components/EditorPane';
 import { TrashView } from './components/TrashView';
 import { SettingsPage } from './components/SettingsPage';
 import { UpdateBanner } from './components/UpdateBanner';
+import { PwaUpdateBanner } from './components/PwaUpdateBanner';
 import { PopoutStickyWindow } from './components/PopoutStickyWindow';
 import { NativeStickyWindow } from './components/NativeStickyWindow';
+import { applyPwaUpdate, usePwaState } from './lib/pwa';
 
 const DESKTOP_SIDEBAR_STORAGE_KEY = 'kagoz.desktopSidebarOpen';
 
@@ -87,6 +89,8 @@ function MainApp() {
   const [updateDismissed, setUpdateDismissed] = useState(false);
   const nativeUpdateRef = useRef<Update | null>(null);
   const initialUpdateCheckRanRef = useRef(false);
+  const pwaState = usePwaState();
+  const [pwaBannerDismissed, setPwaBannerDismissed] = useState(false);
 
   const nextZIndexRef = useRef(40);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -160,16 +164,16 @@ function MainApp() {
     []
   );
 
-  // Silent background check once after initial data loads
+  // Silent background check once after initial data loads (native Tauri only)
   const isInitialLoaded = settings !== null;
   useEffect(() => {
-    if (!isInitialLoaded || initialUpdateCheckRanRef.current) return;
+    if (!isTauri || !isInitialLoaded || initialUpdateCheckRanRef.current) return;
     initialUpdateCheckRanRef.current = true;
     const timer = window.setTimeout(() => {
       void runUpdateCheck(true, platformInfo);
     }, 3000);
     return () => window.clearTimeout(timer);
-  }, [isInitialLoaded, platformInfo, runUpdateCheck]);
+  }, [isTauri, isInitialLoaded, platformInfo, runUpdateCheck]);
 
   const handleCheckForUpdates = useCallback(async () => {
     await runUpdateCheck(false, platformInfo);
@@ -651,17 +655,14 @@ function MainApp() {
     setSettings(updated);
   }, [settings]);
 
-  const handleResetDemo = useCallback(async () => {
-    const { notes: freshNotes, settings: freshSettings } =
-      await noteRepository.resetDemoData();
+  const handleBackupImported = useCallback(async () => {
+    const [freshNotes, freshTrashed] = await Promise.all([
+      noteRepository.listNotes(),
+      noteRepository.listTrashedNotes(),
+    ]);
     setNotes(freshNotes);
-    setTrashedNotes([]);
-    setSettings(freshSettings);
-    setUnlockedNoteIds(new Set());
-    setMasterUnlocked(false);
-    setPopouts([]);
-    setActiveView('editor');
-    setSelectedNoteId(freshSettings.lastSelectedNoteId);
+    setTrashedNotes(freshTrashed);
+    setSelectedNoteId((prev) => prev ?? (freshNotes[0]?.id ?? null));
   }, []);
 
   const sortedNotes = useMemo(() => {
@@ -699,7 +700,6 @@ function MainApp() {
         onLanguageChange={handleLanguageChange}
         theme={settings.theme}
         onThemeToggle={handleThemeToggle}
-        onResetDemo={handleResetDemo}
         unlockedNoteIds={unlockedNoteIds}
         masterUnlocked={masterUnlocked}
         poppedOutIds={poppedOutIds}
@@ -734,7 +734,7 @@ function MainApp() {
           onUpdateSettings={handleUpdateSettings}
           onLockAllNotes={handleLockAllNotes}
           onOpenTrash={() => setActiveView('trash')}
-          onResetDemo={handleResetDemo}
+          onBackupImported={handleBackupImported}
           onBackToNotes={() => setActiveView('editor')}
           appVersion={appVersion}
           updateStatus={updateStatus}
@@ -831,6 +831,14 @@ function MainApp() {
         onInstallUpdate={() => void handleInstallUpdate()}
         onDismiss={() => setUpdateDismissed(true)}
       />
+      {!isTauri && (
+        <PwaUpdateBanner
+          language={settings.language}
+          visible={pwaState.needRefresh && !pwaBannerDismissed}
+          onReload={() => void applyPwaUpdate()}
+          onDismiss={() => setPwaBannerDismissed(true)}
+        />
+      )}
     </div>
   );
 }
