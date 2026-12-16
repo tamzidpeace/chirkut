@@ -1,7 +1,10 @@
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::AppHandle;
+#[cfg(desktop)]
+use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 use crate::error::AppError;
 
+#[cfg(desktop)]
 pub fn sticky_window_label(note_id: &str) -> String {
     let clean: String = note_id
         .chars()
@@ -16,6 +19,7 @@ pub fn sticky_window_label(note_id: &str) -> String {
     format!("sticky-{clean}")
 }
 
+#[cfg(desktop)]
 fn collect_open_stickies(app: &AppHandle, exclude_label: Option<&str>) -> Vec<String> {
     app.webview_windows()
         .keys()
@@ -24,11 +28,13 @@ fn collect_open_stickies(app: &AppHandle, exclude_label: Option<&str>) -> Vec<St
         .collect()
 }
 
+#[cfg(desktop)]
 fn emit_stickies_changed(app: &AppHandle, exclude_label: Option<&str>) {
     let ids = collect_open_stickies(app, exclude_label);
     let _ = app.emit("kagoz:stickies-changed", ids);
 }
 
+#[cfg(desktop)]
 #[tauri::command]
 pub fn open_sticky_window(app: AppHandle, note_id: String) -> Result<(), AppError> {
     let label = sticky_window_label(&note_id);
@@ -63,6 +69,13 @@ pub fn open_sticky_window(app: AppHandle, note_id: String) -> Result<(), AppErro
     Ok(())
 }
 
+#[cfg(mobile)]
+#[tauri::command]
+pub fn open_sticky_window(_app: AppHandle, _note_id: String) -> Result<(), AppError> {
+    Ok(())
+}
+
+#[cfg(desktop)]
 #[tauri::command]
 pub fn close_sticky_window(app: AppHandle, note_id: String) -> Result<(), AppError> {
     let label = sticky_window_label(&note_id);
@@ -74,6 +87,13 @@ pub fn close_sticky_window(app: AppHandle, note_id: String) -> Result<(), AppErr
     Ok(())
 }
 
+#[cfg(mobile)]
+#[tauri::command]
+pub fn close_sticky_window(_app: AppHandle, _note_id: String) -> Result<(), AppError> {
+    Ok(())
+}
+
+#[cfg(desktop)]
 #[tauri::command]
 pub fn focus_main_window(app: AppHandle, note_id: Option<String>) -> Result<(), AppError> {
     if let Some(main_win) = app.get_webview_window("main") {
@@ -87,7 +107,20 @@ pub fn focus_main_window(app: AppHandle, note_id: Option<String>) -> Result<(), 
     Ok(())
 }
 
+#[cfg(mobile)]
+#[tauri::command]
+pub fn focus_main_window(_app: AppHandle, _note_id: Option<String>) -> Result<(), AppError> {
+    Ok(())
+}
+
+#[cfg(desktop)]
 #[tauri::command]
 pub fn list_open_sticky_windows(app: AppHandle) -> Vec<String> {
     collect_open_stickies(&app, None)
+}
+
+#[cfg(mobile)]
+#[tauri::command]
+pub fn list_open_sticky_windows(_app: AppHandle) -> Vec<String> {
+    Vec::new()
 }

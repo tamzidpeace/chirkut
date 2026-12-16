@@ -14,6 +14,7 @@ import { isTauriRuntime } from '../lib/runtime';
 interface LockSettingsModalProps {
   note: NoteRecord;
   language: AppLanguage;
+  supportsBiometric?: boolean;
   onClose: () => void;
   onSave: (input: SetNoteLockInput) => Promise<void>;
 }
@@ -21,6 +22,7 @@ interface LockSettingsModalProps {
 export function LockSettingsModal({
   note,
   language,
+  supportsBiometric = true,
   onClose,
   onSave,
 }: LockSettingsModalProps) {
@@ -153,18 +155,23 @@ export function LockSettingsModal({
           {options.map((opt) => {
             const Icon = opt.icon;
             const active = mode === opt.id;
+            const disabled = opt.id === 'device_biometric' && !supportsBiometric;
             return (
               <button
                 key={opt.id}
                 type="button"
+                disabled={disabled}
                 onClick={() => {
+                  if (disabled) return;
                   setMode(opt.id);
                   setError(null);
                 }}
-                className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition cursor-pointer ${
-                  active
-                    ? 'border-stone-900 bg-stone-50 dark:border-stone-200 dark:bg-stone-800/80'
-                    : 'border-stone-200 hover:border-stone-300 dark:border-stone-800 dark:hover:border-stone-700'
+                className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${
+                  disabled
+                    ? 'cursor-not-allowed border-stone-200/70 opacity-55 dark:border-stone-800/70'
+                    : active
+                      ? 'cursor-pointer border-stone-900 bg-stone-50 dark:border-stone-200 dark:bg-stone-800/80'
+                      : 'cursor-pointer border-stone-200 hover:border-stone-300 dark:border-stone-800 dark:hover:border-stone-700'
                 }`}
               >
                 <div
@@ -181,7 +188,7 @@ export function LockSettingsModal({
                     {opt.title}
                   </div>
                   <div className="mt-0.5 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
-                    {opt.desc}
+                    {disabled ? t.biometricUnavailableOnPlatform : opt.desc}
                   </div>
                 </div>
               </button>

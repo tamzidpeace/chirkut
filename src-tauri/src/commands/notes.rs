@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, State};
+#[cfg(desktop)]
+use tauri::Manager;
 use zeroize::Zeroizing;
 
 use crate::core::crypto::{
@@ -250,9 +252,12 @@ pub fn delete_note(
 
     state.db.delete_note(&id)?;
 
-    let sticky_label = crate::commands::windows::sticky_window_label(&id);
-    if let Some(win) = app.get_webview_window(&sticky_label) {
-        let _ = win.close();
+    #[cfg(desktop)]
+    {
+        let sticky_label = crate::commands::windows::sticky_window_label(&id);
+        if let Some(win) = app.get_webview_window(&sticky_label) {
+            let _ = win.close();
+        }
     }
 
     emit_note_event(&app, &id, "deleted");

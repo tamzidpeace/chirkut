@@ -1,16 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default capability for Kagoz main and sticky windows",
-  "windows": ["main", "sticky-*"],
+  "description": "Default cross-platform capability for Kagoz main window",
+  "platforms": ["macOS", "linux", "windows", "android", "iOS"],
+  "windows": ["main"],
   "permissions": [
     "core:default",
-    "core:window:allow-start-dragging",
-    "core:window:allow-close",
-    "core:window:allow-set-focus",
-    "core:window:allow-set-always-on-top",
-    "core:window:allow-unminimize",
-    "core:window:allow-show",
     "core:event:default"
   ]
 }

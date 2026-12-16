@@ -22,6 +22,7 @@ import { DICTIONARY, formatRelativeTime } from '../lib/i18n';
 import { NOTE_COLORS } from '../lib/theme';
 import { htmlToPlainSnippet } from '../lib/htmlText';
 import { isTauriRuntime } from '../lib/runtime';
+import { DEFAULT_PLATFORM_INFO, type PlatformInfo } from '../lib/platform';
 
 interface SidebarProps {
   notes: NoteRecord[];
@@ -38,6 +39,7 @@ interface SidebarProps {
   unlockedNoteIds: Set<string>;
   masterUnlocked: boolean;
   poppedOutIds: Set<string>;
+  platformInfo?: PlatformInfo;
   mobileOpen: boolean;
   onMobileClose: () => void;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
@@ -76,12 +78,16 @@ export function Sidebar({
   unlockedNoteIds,
   masterUnlocked,
   poppedOutIds,
+  platformInfo = DEFAULT_PLATFORM_INFO,
   mobileOpen,
   onMobileClose,
   searchInputRef,
 }: SidebarProps) {
   const t = DICTIONARY[language];
   const isTauri = isTauriRuntime();
+  const isMacTauri = isTauri && platformInfo.os === 'macos';
+  const showShortcutHints = !platformInfo.isMobile;
+  const modKeyLabel = platformInfo.os === 'macos' || !isTauri ? '⌘' : 'Ctrl+';
   const drawerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -193,13 +199,17 @@ export function Sidebar({
     >
       {/* Top Bar (with macOS traffic-light space reservation for Tauri overlay titlebar) */}
       <div
-        data-tauri-drag-region={isTauri ? true : undefined}
+        data-tauri-drag-region={isTauri && !platformInfo.isMobile ? true : undefined}
         className={`flex items-center justify-between px-4 pb-2.5 ${
-          isTauri ? 'pt-9' : 'pt-4'
+          isMacTauri
+            ? 'pt-9'
+            : platformInfo.isMobile
+              ? 'pt-[max(1rem,env(safe-area-inset-top))]'
+              : 'pt-4'
         }`}
       >
         <div
-          data-tauri-drag-region={isTauri ? true : undefined}
+          data-tauri-drag-region={isTauri && !platformInfo.isMobile ? true : undefined}
           className="flex items-center gap-2.5"
         >
           {!isTauri && (
@@ -218,7 +228,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={onCreateNote}
-            title={`${t.newNote} (⌘N)`}
+            title={showShortcutHints ? `${t.newNote} (${modKeyLabel}N)` : t.newNote}
             className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-2.5 py-1.5 text-xs font-medium text-white shadow-xs transition hover:bg-stone-800 active:scale-[0.98] dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -255,9 +265,11 @@ export function Sidebar({
               <X className="h-3.5 w-3.5" />
             </button>
           ) : (
-            <kbd className="pointer-events-none absolute right-2 rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-[10px] text-stone-400 dark:border-stone-700 dark:bg-stone-800">
-              ⌘K
-            </kbd>
+            showShortcutHints && (
+              <kbd className="pointer-events-none absolute right-2 rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-[10px] text-stone-400 dark:border-stone-700 dark:bg-stone-800">
+                {modKeyLabel}K
+              </kbd>
+            )
           )}
         </div>
       </div>

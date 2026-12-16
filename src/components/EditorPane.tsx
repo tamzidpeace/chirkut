@@ -37,6 +37,7 @@ import {
 } from '../lib/theme';
 import type { NotePatch, SetNoteLockInput } from '../lib/repository';
 import { isTauriRuntime } from '../lib/runtime';
+import { DEFAULT_PLATFORM_INFO, type PlatformInfo } from '../lib/platform';
 import { RichTextEditor } from './RichTextEditor';
 import { LockCurtain } from './LockCurtain';
 import { LockSettingsModal } from './LockSettingsModal';
@@ -45,6 +46,7 @@ interface EditorPaneProps {
   note: NoteRecord | null;
   language: AppLanguage;
   theme: AppTheme;
+  platformInfo?: PlatformInfo;
   isLocked: boolean;
   isPoppedOut: boolean;
   onOpenMobileSidebar: () => void;
@@ -62,6 +64,7 @@ export function EditorPane({
   note,
   language,
   theme,
+  platformInfo = DEFAULT_PLATFORM_INFO,
   isLocked,
   isPoppedOut,
   onOpenMobileSidebar,
@@ -166,11 +169,15 @@ export function EditorPane({
     >
       {/* Whisper-quiet top bar (Obvious-inspired) */}
       <header
-        data-tauri-drag-region={isTauriRuntime() ? true : undefined}
-        className="relative z-20 flex h-13 shrink-0 items-center justify-between px-4 sm:px-6"
+        data-tauri-drag-region={isTauriRuntime() && !platformInfo.isMobile ? true : undefined}
+        className={`relative z-20 flex shrink-0 items-center justify-between px-4 sm:px-6 ${
+          platformInfo.isMobile
+            ? 'min-h-13 pt-[env(safe-area-inset-top)]'
+            : 'h-13'
+        }`}
       >
         <div
-          data-tauri-drag-region={isTauriRuntime() ? true : undefined}
+          data-tauri-drag-region={isTauriRuntime() && !platformInfo.isMobile ? true : undefined}
           className="flex flex-1 items-center gap-2"
         >
           <button
@@ -264,20 +271,22 @@ export function EditorPane({
             <Lock className="h-4 w-4" />
           </button>
 
-          {/* Pop-out floating sticky toggle */}
-          <button
-            type="button"
-            onClick={() => onTogglePopout(note.id)}
-            title={isPoppedOut ? t.poppedOutActive : t.popOut}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
-              isPoppedOut
-                ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
-                : 'text-stone-600 hover:bg-black/5 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-white/10 dark:hover:text-stone-100'
-            }`}
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{t.floatingStickyTag}</span>
-          </button>
+          {/* Pop-out floating sticky toggle (desktop multi-window only) */}
+          {platformInfo.supportsMultiWindow && (
+            <button
+              type="button"
+              onClick={() => onTogglePopout(note.id)}
+              title={isPoppedOut ? t.poppedOutActive : t.popOut}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                isPoppedOut
+                  ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
+                  : 'text-stone-600 hover:bg-black/5 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-white/10 dark:hover:text-stone-100'
+              }`}
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{t.floatingStickyTag}</span>
+            </button>
+          )}
 
           {/* Delete with inline confirm */}
           {confirmingDelete ? (
@@ -434,7 +443,7 @@ export function EditorPane({
 
           {/* Obvious-inspired bottom floating formatting pill */}
           {editor && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex items-center justify-center px-4">
+            <div className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-center px-4">
               <div className="pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl border border-stone-200/90 bg-white/92 px-2 py-1.5 shadow-lg shadow-stone-900/8 backdrop-blur-xl dark:border-stone-700/80 dark:bg-stone-900/92 dark:shadow-black/40">
                 {([1, 2, 3] as const).map((level) => {
                   const active = editor.isActive('heading', { level });
@@ -575,6 +584,7 @@ export function EditorPane({
         <LockSettingsModal
           note={note}
           language={language}
+          supportsBiometric={platformInfo.supportsBiometric}
           onClose={() => setShowSecurityModal(false)}
           onSave={onSaveLockSettings}
         />

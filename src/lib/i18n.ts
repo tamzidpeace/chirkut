@@ -69,6 +69,7 @@ export interface Translations {
   masterPasswordSetupLabel: string;
   masterPasswordSetupPlaceholder: string;
   masterPasswordReadyNote: string;
+  biometricUnavailableOnPlatform: string;
   biometricFailed: string;
   alwaysOnTop: string;
   saveSecurity: string;
@@ -160,6 +161,7 @@ const en: Translations = {
   masterPasswordSetupLabel: 'Create App Master Password',
   masterPasswordSetupPlaceholder: 'Used once per session to unlock protected notes…',
   masterPasswordReadyNote: 'Protected by your App Master Password. Unlocks once per session.',
+  biometricUnavailableOnPlatform: 'Unavailable on this OS build — use Master Password or Per-Note Password.',
   biometricFailed: 'Touch ID or device authentication was cancelled or failed.',
   alwaysOnTop: 'Keep above other windows',
   saveSecurity: 'Apply Lock',
@@ -249,6 +251,7 @@ const bn: Translations = {
   masterPasswordSetupLabel: 'অ্যাপ মাস্টার পাসওয়ার্ড তৈরি করুন',
   masterPasswordSetupPlaceholder: 'প্রতি সেশনে একবার দিয়ে সব মাস্টার-লকড নোট খুলবেন…',
   masterPasswordReadyNote: 'আপনার অ্যাপ মাস্টার পাসওয়ার্ড দিয়ে সুরক্ষিত — প্রতি সেশনে একবার আনলক করলেই চলবে।',
+  biometricUnavailableOnPlatform: 'এই প্ল্যাটফর্মে এখনো চালু হয়নি — মাস্টার বা আলাদা নোট পাসওয়ার্ড ব্যবহার করুন।',
   biometricFailed: 'Touch ID বা ডিভাইস যাচাই বাতিল হয়েছে বা ব্যর্থ হয়েছে।',
   alwaysOnTop: 'অন্য উইন্ডোর উপরে রাখুন',
   saveSecurity: 'লক সেট করুন',

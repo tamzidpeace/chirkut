@@ -2,7 +2,22 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { isTauriRuntime } from './runtime';
 
+export interface PlatformInfo {
+  os: string;
+  isMobile: boolean;
+  supportsMultiWindow: boolean;
+  supportsBiometric: boolean;
+}
+
+export const DEFAULT_PLATFORM_INFO: PlatformInfo = {
+  os: 'web',
+  isMobile: false,
+  supportsMultiWindow: true,
+  supportsBiometric: true,
+};
+
 export interface PlatformAdapter {
+  getPlatformInfo(): Promise<PlatformInfo>;
   authenticateBiometric(reason: string): Promise<boolean>;
   openStickyWindow(noteId: string): Promise<void>;
   closeStickyWindow(noteId: string): Promise<void>;
@@ -13,6 +28,10 @@ export interface PlatformAdapter {
 }
 
 class BrowserPlatformAdapter implements PlatformAdapter {
+  async getPlatformInfo(): Promise<PlatformInfo> {
+    return DEFAULT_PLATFORM_INFO;
+  }
+
   async authenticateBiometric(_reason: string): Promise<boolean> {
     await new Promise((resolve) => setTimeout(resolve, 650));
     return true;
@@ -29,8 +48,16 @@ class BrowserPlatformAdapter implements PlatformAdapter {
 }
 
 class TauriPlatformAdapter implements PlatformAdapter {
+  async getPlatformInfo(): Promise<PlatformInfo> {
+    try {
+      return await invoke<PlatformInfo>('get_platform_info');
+    } catch {
+      return DEFAULT_PLATFORM_INFO;
+    }
+  }
+
   async authenticateBiometric(_reason: string): Promise<boolean> {
-    // In Tauri mode, unlockNote() invokes Touch ID directly in Rust and unlocks the DEK atomically.
+    // In Tauri mode, unlockNote() invokes device authentication directly in Rust and unlocks the DEK atomically.
     return true;
   }
 

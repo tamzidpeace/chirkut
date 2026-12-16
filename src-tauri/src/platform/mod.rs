@@ -1,5 +1,3 @@
-use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
-use keyring::Entry;
 use zeroize::Zeroizing;
 
 use crate::core::crypto::KEY_LEN;
@@ -8,12 +6,33 @@ use crate::error::AppError;
 #[cfg(target_os = "macos")]
 mod macos;
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+mod linux;
+
+#[cfg(target_os = "windows")]
+mod windows;
+
+#[cfg(target_os = "android")]
+mod android;
+
+#[cfg(not(any(
+    target_os = "macos",
+    target_os = "linux",
+    target_os = "windows",
+    target_os = "android"
+)))]
 mod fallback;
 
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+use keyring::Entry;
+
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 const KEYRING_SERVICE: &str = "com.kagoz.notes";
 
 pub trait PlatformSecurity: Send + Sync {
+    fn supports_biometric(&self) -> bool;
     fn authenticate_biometric(&self, reason: &str) -> Result<bool, AppError>;
     fn store_note_dek(&self, note_id: &str, dek: &[u8; KEY_LEN]) -> Result<(), AppError>;
     fn load_note_dek(&self, note_id: &str) -> Result<Zeroizing<[u8; KEY_LEN]>, AppError>;
@@ -25,17 +44,36 @@ pub fn create_platform_security() -> Box<dyn PlatformSecurity> {
     {
         Box::new(macos::MacOsSecurity)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
+    {
+        Box::new(linux::LinuxSecurity)
+    }
+    #[cfg(target_os = "windows")]
+    {
+        Box::new(windows::WindowsSecurity)
+    }
+    #[cfg(target_os = "android")]
+    {
+        Box::new(android::AndroidSecurity)
+    }
+    #[cfg(not(any(
+        target_os = "macos",
+        target_os = "linux",
+        target_os = "windows",
+        target_os = "android"
+    )))]
     {
         Box::new(fallback::FallbackSecurity)
     }
 }
 
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 fn keyring_entry(note_id: &str) -> Result<Entry, AppError> {
     Entry::new(KEYRING_SERVICE, &format!("note-dek-{note_id}"))
         .map_err(|e| AppError::Platform(format!("Keyring entry error: {e}")))
 }
 
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 pub(crate) fn store_dek_in_keyring(note_id: &str, dek: &[u8; KEY_LEN]) -> Result<(), AppError> {
     let encoded = Zeroizing::new(BASE64.encode(dek));
     keyring_entry(note_id)?
@@ -43,6 +81,7 @@ pub(crate) fn store_dek_in_keyring(note_id: &str, dek: &[u8; KEY_LEN]) -> Result
         .map_err(|e| AppError::Platform(format!("Failed storing DEK in Keyring: {e}")))
 }
 
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 pub(crate) fn load_dek_from_keyring(note_id: &str) -> Result<Zeroizing<[u8; KEY_LEN]>, AppError> {
     let encoded = Zeroizing::new(
         keyring_entry(note_id)?
@@ -62,6 +101,7 @@ pub(crate) fn load_dek_from_keyring(note_id: &str) -> Result<Zeroizing<[u8; KEY_
     Ok(dek)
 }
 
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 pub(crate) fn delete_dek_from_keyring(note_id: &str) -> Result<(), AppError> {
     match keyring_entry(note_id)?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),

@@ -52,6 +52,7 @@ pub fn run() {
             commands::notes::set_master_password,
             commands::settings::get_settings,
             commands::settings::update_settings,
+            commands::settings::get_platform_info,
             commands::windows::open_sticky_window,
             commands::windows::close_sticky_window,
             commands::windows::focus_main_window,

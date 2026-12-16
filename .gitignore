@@ -8,9 +8,21 @@ dist/
 # Rust / Tauri build outputs
 src-tauri/target/
 src-tauri/gen/schemas
+src-tauri/gen/android/app/build/
+src-tauri/gen/android/.gradle/
+src-tauri/gen/android/build/
+src-tauri/gen/android/buildSrc/build/
+src-tauri/gen/android/app/src/main/jniLibs/
 
 # Local release packaging artifacts
 release/
 *.dmg
 *.app
+*.apk
+*.aab
+*.idsig
+*.deb
+*.AppImage
+*.exe
+*.msi
 SHA256SUMS.txt

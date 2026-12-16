@@ -11,7 +11,11 @@ import {
   type NotePatch,
   type SetNoteLockInput,
 } from './lib/repository';
-import { platformAdapter } from './lib/platform';
+import {
+  DEFAULT_PLATFORM_INFO,
+  platformAdapter,
+  type PlatformInfo,
+} from './lib/platform';
 import { isTauriRuntime } from './lib/runtime';
 import { Sidebar } from './components/Sidebar';
 import { EditorPane } from './components/EditorPane';
@@ -28,6 +32,9 @@ function MainApp() {
   const isTauri = isTauriRuntime();
   const [notes, setNotes] = useState<NoteRecord[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [platformInfo, setPlatformInfo] = useState<PlatformInfo>(
+    DEFAULT_PLATFORM_INFO
+  );
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [unlockedNoteIds, setUnlockedNoteIds] = useState<Set<string>>(
@@ -46,16 +53,19 @@ function MainApp() {
   const pendingPatchesRef = useRef<Map<string, NotePatch>>(new Map());
 
   const loadInitialData = useCallback(async () => {
-    const [loadedNotes, loadedSettings, openStickies] = await Promise.all([
+    const [loadedNotes, loadedSettings, loadedPlatform] = await Promise.all([
       noteRepository.listNotes(),
       noteRepository.getSettings(),
-      isTauri
-        ? platformAdapter.listOpenStickyWindows()
-        : Promise.resolve([] as string[]),
+      platformAdapter.getPlatformInfo(),
     ]);
+    const openStickies =
+      isTauri && loadedPlatform.supportsMultiWindow
+        ? await platformAdapter.listOpenStickyWindows()
+        : ([] as string[]);
     setNotes(loadedNotes);
     setSettings(loadedSettings);
-    if (isTauri) {
+    setPlatformInfo(loadedPlatform);
+    if (isTauri && loadedPlatform.supportsMultiWindow) {
       setNativeStickyIds(new Set(openStickies));
     }
 
@@ -472,6 +482,7 @@ function MainApp() {
         unlockedNoteIds={unlockedNoteIds}
         masterUnlocked={masterUnlocked}
         poppedOutIds={poppedOutIds}
+        platformInfo={platformInfo}
         mobileOpen={mobileSidebarOpen}
         onMobileClose={() => setMobileSidebarOpen(false)}
         searchInputRef={searchInputRef}
@@ -481,6 +492,7 @@ function MainApp() {
         note={selectedNote}
         language={settings.language}
         theme={settings.theme}
+        platformInfo={platformInfo}
         isLocked={selectedNote ? isNoteLocked(selectedNote) : false}
         isPoppedOut={
           selectedNote ? poppedOutIds.has(selectedNote.id) : false

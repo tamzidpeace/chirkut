@@ -16,6 +16,10 @@ extern "C" {
 pub struct MacOsSecurity;
 
 impl PlatformSecurity for MacOsSecurity {
+    fn supports_biometric(&self) -> bool {
+        true
+    }
+
     fn authenticate_biometric(&self, reason: &str) -> Result<bool, AppError> {
         let sanitized = reason.replace('\0', " ");
         let c_reason = CString::new(sanitized)
