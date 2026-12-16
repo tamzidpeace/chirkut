@@ -6,7 +6,7 @@ import type {
   NoteColor,
   NoteRecord,
 } from '../types/note';
-import { DICTIONARY } from '../lib/i18n';
+import { DICTIONARY, languageDir } from '../lib/i18n';
 import {
   FONT_FAMILIES,
   NOTE_COLORS,
@@ -55,6 +55,7 @@ export function NativeStickyWindow({ noteId }: NativeStickyWindowProps) {
     if (!settings) return;
     document.documentElement.classList.toggle('dark', settings.theme === 'dark');
     document.documentElement.lang = settings.language;
+    document.documentElement.dir = languageDir(settings.language);
   }, [settings]);
 
   useEffect(() => {

@@ -24,6 +24,12 @@ import { htmlToPlainSnippet } from '../lib/htmlText';
 import { isTauriRuntime } from '../lib/runtime';
 import { DEFAULT_PLATFORM_INFO, type PlatformInfo } from '../lib/platform';
 
+const LANGUAGE_OPTIONS: { id: AppLanguage; short: string }[] = [
+  { id: 'en', short: 'EN' },
+  { id: 'bn', short: 'বাং' },
+  { id: 'ar', short: 'عربي' },
+];
+
 interface SidebarProps {
   notes: NoteRecord[];
   selectedNoteId: string | null;
@@ -132,7 +138,7 @@ export function Sidebar({
           onSelectNote(note.id);
           onMobileClose();
         }}
-        className={`group relative flex w-full flex-col gap-1 rounded-xl px-3 py-2.5 text-left transition cursor-pointer ${
+        className={`group relative flex w-full flex-col gap-1 rounded-xl px-3 py-2.5 text-start transition cursor-pointer ${
           active
             ? 'bg-white shadow-xs ring-1 ring-stone-200/90 dark:bg-stone-800/90 dark:ring-stone-700/80'
             : 'hover:bg-stone-200/55 dark:hover:bg-stone-800/50'
@@ -144,7 +150,7 @@ export function Sidebar({
               className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/10 dark:ring-white/15"
               style={{ backgroundColor: dotColor }}
             />
-            <span className="truncate text-[13px] font-semibold text-stone-800 dark:text-stone-100">
+            <span dir="auto" className="truncate text-[13px] font-semibold text-stone-800 dark:text-stone-100">
               {note.title.trim() || t.untitledNote}
             </span>
           </div>
@@ -174,8 +180,9 @@ export function Sidebar({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 pl-[18px]">
+        <div className="flex items-center justify-between gap-2 ps-[18px]">
           <span
+            dir="auto"
             className={`truncate text-xs ${
               locked
                 ? 'italic text-stone-400 dark:text-stone-500'
@@ -195,7 +202,7 @@ export function Sidebar({
   const sidebarContent = (
     <div
       ref={drawerRef}
-      className="flex h-full w-[276px] shrink-0 flex-col border-r border-stone-200/80 bg-[#F4F2EE] dark:border-stone-800 dark:bg-[#191816]"
+      className="flex h-full w-[276px] shrink-0 flex-col border-e border-stone-200/80 bg-[#F4F2EE] dark:border-stone-800 dark:bg-[#191816]"
     >
       {/* Top Bar (with macOS traffic-light space reservation for Tauri overlay titlebar) */}
       <div
@@ -247,26 +254,26 @@ export function Sidebar({
       {/* Search */}
       <div className="px-3 pb-2.5">
         <div className="relative flex items-center">
-          <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-stone-400" />
+          <Search className="pointer-events-none absolute start-2.5 h-3.5 w-3.5 text-stone-400" />
           <input
             ref={searchInputRef}
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t.searchPlaceholder}
-            className="w-full rounded-xl border border-stone-200/90 bg-white/80 py-1.5 pr-12 pl-8 text-xs text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-stone-400 focus:bg-white dark:border-stone-800 dark:bg-stone-900/70 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-stone-600"
+            className="w-full rounded-xl border border-stone-200/90 bg-white/80 py-1.5 pe-12 ps-8 text-xs text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-stone-400 focus:bg-white dark:border-stone-800 dark:bg-stone-900/70 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-stone-600 dark:focus:bg-stone-900"
           />
           {searchQuery ? (
             <button
               type="button"
               onClick={() => onSearchChange('')}
-              className="absolute right-2 rounded p-0.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
+              className="absolute end-2 rounded p-0.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           ) : (
             showShortcutHints && (
-              <kbd className="pointer-events-none absolute right-2 rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-[10px] text-stone-400 dark:border-stone-700 dark:bg-stone-800">
+              <kbd dir="ltr" className="pointer-events-none absolute end-2 rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-[10px] text-stone-400 dark:border-stone-700 dark:bg-stone-800">
                 {modKeyLabel}K
               </kbd>
             )
@@ -348,30 +355,26 @@ export function Sidebar({
           )}
         </div>
 
-        {/* Bilingual Toggle: EN / বাং */}
-        <div className="inline-flex rounded-lg border border-stone-200/90 bg-white/70 p-0.5 dark:border-stone-700 dark:bg-stone-900">
-          <button
-            type="button"
-            onClick={() => onLanguageChange('en')}
-            className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
-              language === 'en'
-                ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
-                : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
-            }`}
-          >
-            EN
-          </button>
-          <button
-            type="button"
-            onClick={() => onLanguageChange('bn')}
-            className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
-              language === 'bn'
-                ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
-                : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
-            }`}
-          >
-            বাং
-          </button>
+        {/* Language toggle: EN / বাং / عربي */}
+        <div
+          dir="ltr"
+          className="inline-flex rounded-lg border border-stone-200/90 bg-white/70 p-0.5 dark:border-stone-700 dark:bg-stone-900"
+        >
+          {LANGUAGE_OPTIONS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              lang={option.id}
+              onClick={() => onLanguageChange(option.id)}
+              className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
+                language === option.id
+                  ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
+                  : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
+              }`}
+            >
+              {option.short}
+            </button>
+          ))}
         </div>
       </div>
     </div>

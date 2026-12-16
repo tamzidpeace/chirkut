@@ -17,6 +17,7 @@ import {
   type PlatformInfo,
 } from './lib/platform';
 import { isTauriRuntime } from './lib/runtime';
+import { languageDir } from './lib/i18n';
 import { Sidebar } from './components/Sidebar';
 import { EditorPane } from './components/EditorPane';
 import { PopoutStickyWindow } from './components/PopoutStickyWindow';
@@ -149,6 +150,7 @@ function MainApp() {
     if (!settings) return;
     document.documentElement.classList.toggle('dark', settings.theme === 'dark');
     document.documentElement.lang = settings.language;
+    document.documentElement.dir = languageDir(settings.language);
   }, [settings]);
 
   const flushNotePatch = useCallback(async (id: string) => {

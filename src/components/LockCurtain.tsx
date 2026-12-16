@@ -80,7 +80,7 @@ export function LockCurtain({
       <div className="pointer-events-none absolute inset-0 backdrop-blur-md bg-white/45 dark:bg-black/35" />
 
       {!compact && (
-        <div className="pointer-events-none absolute top-4 left-6 text-xs font-medium text-stone-500/80 dark:text-stone-400/80">
+        <div className="pointer-events-none absolute top-4 start-6 text-xs font-medium text-stone-500/80 dark:text-stone-400/80">
           {note.title || t.untitledNote}
         </div>
       )}
@@ -137,7 +137,7 @@ export function LockCurtain({
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3">
             <div className="relative">
-              <KeyRound className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
+              <KeyRound className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={password}
@@ -153,7 +153,7 @@ export function LockCurtain({
                 }}
                 placeholder={t.passwordPlaceholder}
                 autoFocus={!compact}
-                className={`w-full rounded-xl border bg-stone-50 py-2.5 pr-10 pl-9 text-sm text-stone-900 outline-none transition placeholder:text-stone-400 dark:bg-stone-800/80 dark:text-stone-100 dark:placeholder:text-stone-500 ${
+                className={`w-full rounded-xl border bg-stone-50 py-2.5 pe-10 ps-9 text-sm text-stone-900 outline-none transition placeholder:text-stone-400 dark:bg-stone-800/80 dark:text-stone-100 dark:placeholder:text-stone-500 ${
                   errorMsg
                     ? 'border-rose-400 focus:border-rose-500 dark:border-rose-500/80'
                     : 'border-stone-200 focus:border-stone-400 dark:border-stone-700 dark:focus:border-stone-500'
@@ -162,7 +162,7 @@ export function LockCurtain({
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
+                className="absolute top-1/2 end-2.5 -translate-y-1/2 rounded-md p-1 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
                 tabIndex={-1}
               >
                 {showPassword ? (

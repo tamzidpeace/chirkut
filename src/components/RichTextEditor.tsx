@@ -98,6 +98,7 @@ export function RichTextEditor({
 
   return (
     <div
+      dir="auto"
       className="kagoz-editor flex-1 text-stone-800 dark:text-stone-100"
       style={{
         fontFamily: fontSpec.cssFamily,

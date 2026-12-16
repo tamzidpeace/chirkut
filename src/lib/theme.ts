@@ -155,25 +155,25 @@ export const FONT_FAMILIES: Record<NoteFontFamily, FontFamilyOption> = {
     label: { en: 'Sans', bn: 'স্যান্স', ar: 'بسيط' },
     sample: 'Aa অ',
     cssFamily:
-      '"Plus Jakarta Sans", "Hind Siliguri", -apple-system, BlinkMacSystemFont, sans-serif',
+      '"Plus Jakarta Sans", "Hind Siliguri", "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, sans-serif',
   },
   serif: {
     id: 'serif',
     label: { en: 'Serif', bn: 'সেরিফ', ar: 'نسخ' },
     sample: 'Aa অ',
-    cssFamily: '"Newsreader", "Noto Serif Bengali", Georgia, serif',
+    cssFamily: '"Newsreader", "Noto Serif Bengali", "Noto Naskh Arabic", Georgia, serif',
   },
   mono: {
     id: 'mono',
     label: { en: 'Mono', bn: 'মনো', ar: 'أحادي' },
     sample: 'Aa অ',
-    cssFamily: '"JetBrains Mono", "Hind Siliguri", ui-monospace, monospace',
+    cssFamily: '"JetBrains Mono", "Hind Siliguri", "IBM Plex Sans Arabic", ui-monospace, monospace',
   },
   hand: {
     id: 'hand',
     label: { en: 'Hand', bn: 'হাতের লেখা', ar: 'خط اليد' },
     sample: 'Aa অ',
-    cssFamily: '"Kalam", "Hind Siliguri", cursive',
+    cssFamily: '"Kalam", "Hind Siliguri", "Noto Naskh Arabic", cursive',
   },
 };
 

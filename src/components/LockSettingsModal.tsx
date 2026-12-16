@@ -166,7 +166,7 @@ export function LockSettingsModal({
                   setMode(opt.id);
                   setError(null);
                 }}
-                className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${
+                className={`flex w-full items-start gap-3 rounded-xl border p-3 text-start transition ${
                   disabled
                     ? 'cursor-not-allowed border-stone-200/70 opacity-55 dark:border-stone-800/70'
                     : active

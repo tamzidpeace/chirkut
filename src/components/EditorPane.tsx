@@ -290,7 +290,7 @@ export function EditorPane({
 
           {/* Delete with inline confirm */}
           {confirmingDelete ? (
-            <div className="ml-1 flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-2 py-1 shadow-sm dark:border-rose-900/60 dark:bg-stone-900">
+            <div className="ms-1 flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-2 py-1 shadow-sm dark:border-rose-900/60 dark:bg-stone-900">
               <button
                 type="button"
                 onClick={() => onDeleteNote(note.id)}
@@ -319,7 +319,7 @@ export function EditorPane({
 
           {/* Evernote-inspired circular pastel color swatch popover */}
           {openPopover === 'color' && (
-            <div className="absolute top-11 right-16 z-30 rounded-2xl border border-stone-200/90 bg-white/95 p-3 shadow-xl backdrop-blur-xl dark:border-stone-700 dark:bg-stone-900/95">
+            <div className="absolute top-11 end-16 z-30 rounded-2xl border border-stone-200/90 bg-white/95 p-3 shadow-xl backdrop-blur-xl dark:border-stone-700 dark:bg-stone-900/95">
               <div className="mb-2 text-[11px] font-semibold tracking-wide text-stone-400 uppercase">
                 {t.paperColor}
               </div>
@@ -353,7 +353,7 @@ export function EditorPane({
 
           {/* Typography & Fabric-inspired S M L XL segmented size popover */}
           {openPopover === 'font' && (
-            <div className="absolute top-11 right-4 z-30 w-64 rounded-2xl border border-stone-200/90 bg-white/95 p-3.5 shadow-xl backdrop-blur-xl dark:border-stone-700 dark:bg-stone-900/95">
+            <div className="absolute top-11 end-4 z-30 w-64 rounded-2xl border border-stone-200/90 bg-white/95 p-3.5 shadow-xl backdrop-blur-xl dark:border-stone-700 dark:bg-stone-900/95">
               <div className="mb-2 text-[11px] font-semibold tracking-wide text-stone-400 uppercase">
                 {t.fontLabel}
               </div>
@@ -367,7 +367,7 @@ export function EditorPane({
                       type="button"
                       onClick={() => onUpdateNote({ fontFamily: fId })}
                       style={{ fontFamily: f.cssFamily }}
-                      className={`flex items-center justify-between rounded-xl border px-2.5 py-2 text-left text-xs transition cursor-pointer ${
+                      className={`flex items-center justify-between rounded-xl border px-2.5 py-2 text-start text-xs transition cursor-pointer ${
                         active
                           ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900'
                           : 'border-stone-200 text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800'
@@ -422,6 +422,7 @@ export function EditorPane({
             <div className="mx-auto flex min-h-full max-w-[700px] flex-col">
               <input
                 type="text"
+                dir="auto"
                 value={note.title}
                 onChange={(e) => onUpdateNote({ title: e.target.value })}
                 placeholder={t.titlePlaceholder}
@@ -574,7 +575,7 @@ export function EditorPane({
           )}
 
           {/* Evernote-inspired understated bottom-right status */}
-          <div className="pointer-events-none absolute right-5 bottom-4 hidden lg:block text-[11px] text-stone-400/80 dark:text-stone-500/80">
+          <div className="pointer-events-none absolute end-5 bottom-4 hidden lg:block text-[11px] text-stone-400/80 dark:text-stone-500/80">
             {t.allChangesSaved}
           </div>
         </>
