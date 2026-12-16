@@ -150,7 +150,7 @@ tbody th { font-weight: 600; }
 .note { font-size: 14px; color: var(--muted); margin-block-start: 14px; }
 
 /* Feature grid */
-.grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
 .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
 .card .ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-block-end: 16px; }
 .card h3 { font-size: 22px; margin-block-end: 8px; }
@@ -173,7 +173,7 @@ pre code { background: none; padding: 0; color: inherit; }
 .platform { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
 .platform h3 { font-size: 22px; margin-block-end: 6px; }
 .platform p { margin: 4px 0; color: var(--muted); font-size: 15px; }
-.platform .file { font-family: var(--font-mono); font-size: 12.5px; direction: ltr; unicode-bidi: isolate; text-align: start; word-break: break-all; color: var(--ink); }
+.platform .file { font-family: var(--font-mono); font-size: 12px; direction: ltr; unicode-bidi: isolate; text-align: start; overflow-wrap: anywhere; word-break: normal; color: var(--ink); }
 .install { display: grid; gap: 18px; }
 .install details { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 22px; }
 .install summary { cursor: pointer; font-weight: 700; font-size: 19px; padding: 16px 0; list-style-position: inside; }
