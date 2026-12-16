@@ -14,7 +14,7 @@ SITE = ROOT / "site"
 BASE = "https://tamzidpeace.github.io/chirkut/"
 REPO = "https://github.com/tamzidpeace/chirkut"
 RELEASES = REPO + "/releases/latest"
-VERSION = "0.1.0-beta.3"
+VERSION = "0.1.0-beta.4"
 FONTS = (
     "https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700"
     "&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700"
@@ -122,19 +122,18 @@ COPY = {
         "dl_k": "Download", "dl_h": "Download Chirkut",
         "dl_p": "Free beta builds are available for macOS, Linux, Windows and Android. Pick your system below, or open the latest release.",
         "dl_btn": "Open the latest release",
-        "dl_note": "Note: current v0.1.0-beta.3 beta installers still use the Kagoz_ filename prefix.",
         "plat": [
-            ("macOS", "Apple Silicon and Intel", "Kagoz_&lt;version&gt;_aarch64.dmg<br>Kagoz_&lt;version&gt;_x64.dmg"),
-            ("Linux", "Debian, Ubuntu and any distro via AppImage", "Kagoz_&lt;version&gt;_amd64.deb<br>Kagoz_&lt;version&gt;_amd64.AppImage"),
-            ("Windows", "64-bit installer", "Kagoz_&lt;version&gt;_x64-setup.exe"),
-            ("Android", "arm64 phones and tablets", "Kagoz_&lt;version&gt;_android-arm64.apk"),
+            ("macOS", "Apple Silicon and Intel", "Chirkut_&lt;version&gt;_aarch64.dmg<br>Chirkut_&lt;version&gt;_x64.dmg"),
+            ("Linux", "Debian, Ubuntu and any distro via AppImage", "Chirkut_&lt;version&gt;_amd64.deb<br>Chirkut_&lt;version&gt;_amd64.AppImage"),
+            ("Windows", "64-bit installer", "Chirkut_&lt;version&gt;_x64-setup.exe"),
+            ("Android", "arm64 phones and tablets", "Chirkut_&lt;version&gt;_android-arm64.apk"),
         ],
         "ins_k": "Install", "ins_h": "Installation guide",
         "ins_p": "Each beta is unsigned, so your system asks for one extra confirmation the first time.",
         "ins": [
-            ("macOS", "<ol><li>Download the <code>.dmg</code> for your Mac: <code>aarch64</code> for Apple Silicon (M1 to M4), <code>x64</code> for Intel.</li><li>Open it and drag Kagoz to Applications.</li><li>The beta is not notarized, so macOS 15 and later blocks the first launch. Run this once in Terminal, or open System Settings, Privacy &amp; Security and click Open Anyway.</li></ol><pre><code>xattr -dr com.apple.quarantine /Applications/Kagoz.app</code></pre>"),
-            ("Linux", "<p>Debian, Ubuntu, Mint and Pop!_OS:</p><pre><code>sudo apt install ./Kagoz_*_amd64.deb</code></pre><p>Any other distribution, with the AppImage:</p><pre><code>chmod +x Kagoz_*_amd64.AppImage\n./Kagoz_*_amd64.AppImage</code></pre><p>The app uses Secret Service (GNOME Keyring or KWallet) for the keyring and Polkit (<code>pkexec</code>) for device unlock.</p>"),
-            ("Windows", "<ol><li>Download <code>Kagoz_&lt;version&gt;_x64-setup.exe</code> and run it.</li><li>The installer is not code-signed yet, so Windows SmartScreen may warn you. Click More info, then Run anyway.</li><li>The app stores keys in Windows Credential Manager. Windows Hello unlock is planned.</li></ol>"),
+            ("macOS", "<ol><li>Download the <code>.dmg</code> for your Mac: <code>aarch64</code> for Apple Silicon (M1 to M4), <code>x64</code> for Intel.</li><li>Open it and drag Chirkut to Applications.</li><li>The beta is not notarized, so macOS 15 and later blocks the first launch. Run this once in Terminal, or open System Settings, Privacy &amp; Security and click Open Anyway.</li></ol><pre><code>xattr -dr com.apple.quarantine /Applications/Chirkut.app</code></pre>"),
+            ("Linux", "<p>Debian, Ubuntu, Mint and Pop!_OS:</p><pre><code>sudo apt install ./Chirkut_*_amd64.deb</code></pre><p>Any other distribution, with the AppImage:</p><pre><code>chmod +x Chirkut_*_amd64.AppImage\n./Chirkut_*_amd64.AppImage</code></pre><p>The app uses Secret Service (GNOME Keyring or KWallet) for the keyring and Polkit (<code>pkexec</code>) for device unlock.</p>"),
+            ("Windows", "<ol><li>Download <code>Chirkut_&lt;version&gt;_x64-setup.exe</code> and run it.</li><li>The installer is not code-signed yet, so Windows SmartScreen may warn you. Click More info, then Run anyway.</li><li>The app stores keys in Windows Credential Manager. Windows Hello unlock is planned.</li></ol>"),
             ("Android", "<ol><li>Download the <code>.apk</code> on your phone.</li><li>Allow Install unknown apps for your browser or file manager when asked.</li><li>Open the app. Android uses a single-window layout with master and per-note passwords. Android Keystore biometrics are planned.</li></ol>"),
             ("Checksums", "<p>Every release includes <code>SHA256SUMS.txt</code>. Verify your download with:</p><pre><code>shasum -a 256 -c SHA256SUMS.txt</code></pre>"),
         ],
@@ -223,19 +222,18 @@ COPY = {
         "dl_k": "ডাউনলোড", "dl_h": "চিরকুট ডাউনলোড করুন",
         "dl_p": "macOS, Linux, Windows ও Android-এর জন্য ফ্রি বিটা বিল্ড রয়েছে। নিচে আপনার সিস্টেম বেছে নিন, অথবা সর্বশেষ রিলিজ খুলুন।",
         "dl_btn": "সর্বশেষ রিলিজ খুলুন",
-        "dl_note": "দ্রষ্টব্য: বর্তমান v0.1.0-beta.3 বিটা ইনস্টলারগুলোর ফাইলের নামে এখনো Kagoz_ প্রিফিক্স রয়েছে।",
         "plat": [
-            ("macOS", "Apple Silicon ও Intel", "Kagoz_&lt;version&gt;_aarch64.dmg<br>Kagoz_&lt;version&gt;_x64.dmg"),
-            ("Linux", "Debian, Ubuntu এবং AppImage দিয়ে যেকোনো ডিস্ট্রো", "Kagoz_&lt;version&gt;_amd64.deb<br>Kagoz_&lt;version&gt;_amd64.AppImage"),
-            ("Windows", "৬৪-বিট ইনস্টলার", "Kagoz_&lt;version&gt;_x64-setup.exe"),
-            ("Android", "arm64 ফোন ও ট্যাবলেট", "Kagoz_&lt;version&gt;_android-arm64.apk"),
+            ("macOS", "Apple Silicon ও Intel", "Chirkut_&lt;version&gt;_aarch64.dmg<br>Chirkut_&lt;version&gt;_x64.dmg"),
+            ("Linux", "Debian, Ubuntu এবং AppImage দিয়ে যেকোনো ডিস্ট্রো", "Chirkut_&lt;version&gt;_amd64.deb<br>Chirkut_&lt;version&gt;_amd64.AppImage"),
+            ("Windows", "৬৪-বিট ইনস্টলার", "Chirkut_&lt;version&gt;_x64-setup.exe"),
+            ("Android", "arm64 ফোন ও ট্যাবলেট", "Chirkut_&lt;version&gt;_android-arm64.apk"),
         ],
         "ins_k": "ইনস্টল", "ins_h": "ইনস্টলেশন গাইড",
         "ins_p": "বিটা বিল্ডগুলো সাইন করা নয়, তাই প্রথমবার চালানোর সময় আপনার সিস্টেম একবার বাড়তি নিশ্চিতকরণ চাইবে।",
         "ins": [
-            ("macOS", "<ol><li>আপনার ম্যাকের জন্য <code>.dmg</code> নামান: Apple Silicon (M1 থেকে M4) হলে <code>aarch64</code>, Intel হলে <code>x64</code>।</li><li>খুলে অ্যাপটি Applications ফোল্ডারে টেনে আনুন।</li><li>বিটাটি notarize করা নয়, তাই macOS 15 ও তার পরের ভার্সনে প্রথমবার চালু হতে বাধা দেয়। একবার Terminal-এ নিচের কমান্ড চালান, অথবা System Settings, Privacy &amp; Security-এ গিয়ে Open Anyway চাপুন।</li></ol><pre><code>xattr -dr com.apple.quarantine /Applications/Kagoz.app</code></pre>"),
-            ("Linux", "<p>Debian, Ubuntu, Mint ও Pop!_OS-এ:</p><pre><code>sudo apt install ./Kagoz_*_amd64.deb</code></pre><p>অন্য যেকোনো ডিস্ট্রোতে AppImage দিয়ে:</p><pre><code>chmod +x Kagoz_*_amd64.AppImage\n./Kagoz_*_amd64.AppImage</code></pre><p>কীরিংয়ের জন্য অ্যাপটি Secret Service (GNOME Keyring বা KWallet) আর ডিভাইস আনলকের জন্য Polkit (<code>pkexec</code>) ব্যবহার করে।</p>"),
-            ("Windows", "<ol><li><code>Kagoz_&lt;version&gt;_x64-setup.exe</code> নামিয়ে চালান।</li><li>ইনস্টলারটি এখনো কোড-সাইন করা নয়, তাই Windows SmartScreen সতর্ক করতে পারে। More info চেপে Run anyway দিন।</li><li>কী সংরক্ষিত থাকে Windows Credential Manager-এ। Windows Hello আনলক পরে আসবে।</li></ol>"),
+            ("macOS", "<ol><li>আপনার ম্যাকের জন্য <code>.dmg</code> নামান: Apple Silicon (M1 থেকে M4) হলে <code>aarch64</code>, Intel হলে <code>x64</code>।</li><li>খুলে Chirkut অ্যাপটি Applications ফোল্ডারে টেনে আনুন।</li><li>বিটাটি notarize করা নয়, তাই macOS 15 ও তার পরের ভার্সনে প্রথমবার চালু হতে বাধা দেয়। একবার Terminal-এ নিচের কমান্ড চালান, অথবা System Settings, Privacy &amp; Security-এ গিয়ে Open Anyway চাপুন।</li></ol><pre><code>xattr -dr com.apple.quarantine /Applications/Chirkut.app</code></pre>"),
+            ("Linux", "<p>Debian, Ubuntu, Mint ও Pop!_OS-এ:</p><pre><code>sudo apt install ./Chirkut_*_amd64.deb</code></pre><p>অন্য যেকোনো ডিস্ট্রোতে AppImage দিয়ে:</p><pre><code>chmod +x Chirkut_*_amd64.AppImage\n./Chirkut_*_amd64.AppImage</code></pre><p>কীরিংয়ের জন্য অ্যাপটি Secret Service (GNOME Keyring বা KWallet) আর ডিভাইস আনলকের জন্য Polkit (<code>pkexec</code>) ব্যবহার করে।</p>"),
+            ("Windows", "<ol><li><code>Chirkut_&lt;version&gt;_x64-setup.exe</code> নামিয়ে চালান।</li><li>ইনস্টলারটি এখনো কোড-সাইন করা নয়, তাই Windows SmartScreen সতর্ক করতে পারে। More info চেপে Run anyway দিন।</li><li>কী সংরক্ষিত থাকে Windows Credential Manager-এ। Windows Hello আনলক পরে আসবে।</li></ol>"),
             ("Android", "<ol><li>ফোনে <code>.apk</code> ফাইলটি নামান।</li><li>চাইলে আপনার ব্রাউজার বা ফাইল ম্যানেজারের জন্য Install unknown apps চালু করুন।</li><li>অ্যাপটি খুলুন। Android-এ একক-উইন্ডো লেআউট চলে, সঙ্গে মাস্টার ও প্রতি নোটের পাসওয়ার্ড। Android Keystore বায়োমেট্রিক পরে আসবে।</li></ol>"),
             ("চেকসাম", "<p>প্রতিটি রিলিজে <code>SHA256SUMS.txt</code> থাকে। ডাউনলোড যাচাই করতে:</p><pre><code>shasum -a 256 -c SHA256SUMS.txt</code></pre>"),
         ],
@@ -324,19 +322,18 @@ COPY = {
         "dl_k": "التنزيل", "dl_h": "تنزيل تشيركوت",
         "dl_p": "تتوفر إصدارات تجريبية مجانية لأنظمة macOS وLinux وWindows وAndroid. اختر نظامك أدناه أو افتح أحدث إصدار.",
         "dl_btn": "افتح أحدث إصدار",
-        "dl_note": "ملاحظة: ما تزال ملفات التثبيت التجريبية للإصدار v0.1.0-beta.3 تستخدم البادئة Kagoz_ في أسماء الملفات.",
         "plat": [
-            ("macOS", "Apple Silicon وIntel", "Kagoz_&lt;version&gt;_aarch64.dmg<br>Kagoz_&lt;version&gt;_x64.dmg"),
-            ("Linux", "Debian وUbuntu وأي توزيعة عبر AppImage", "Kagoz_&lt;version&gt;_amd64.deb<br>Kagoz_&lt;version&gt;_amd64.AppImage"),
-            ("Windows", "مثبّت 64 بت", "Kagoz_&lt;version&gt;_x64-setup.exe"),
-            ("Android", "هواتف وأجهزة arm64 اللوحية", "Kagoz_&lt;version&gt;_android-arm64.apk"),
+            ("macOS", "Apple Silicon وIntel", "Chirkut_&lt;version&gt;_aarch64.dmg<br>Chirkut_&lt;version&gt;_x64.dmg"),
+            ("Linux", "Debian وUbuntu وأي توزيعة عبر AppImage", "Chirkut_&lt;version&gt;_amd64.deb<br>Chirkut_&lt;version&gt;_amd64.AppImage"),
+            ("Windows", "مثبّت 64 بت", "Chirkut_&lt;version&gt;_x64-setup.exe"),
+            ("Android", "هواتف وأجهزة arm64 اللوحية", "Chirkut_&lt;version&gt;_android-arm64.apk"),
         ],
         "ins_k": "التثبيت", "ins_h": "دليل التثبيت",
         "ins_p": "الإصدارات التجريبية غير موقّعة، لذا يطلب نظامك تأكيدًا إضافيًا مرة واحدة عند أول تشغيل.",
         "ins": [
-            ("macOS", "<ol><li>نزّل ملف <code>.dmg</code> المناسب لجهازك: <code>aarch64</code> لأجهزة Apple Silicon (من M1 إلى M4) و<code>x64</code> لأجهزة Intel.</li><li>افتحه واسحب التطبيق إلى مجلد Applications.</li><li>الإصدار التجريبي غير موثّق (notarized)، لذا يمنع macOS 15 وما بعده أول تشغيل. نفّذ الأمر التالي مرة واحدة في Terminal، أو افتح System Settings ثم Privacy &amp; Security واضغط Open Anyway.</li></ol><pre><code>xattr -dr com.apple.quarantine /Applications/Kagoz.app</code></pre>"),
-            ("Linux", "<p>على Debian وUbuntu وMint وPop!_OS:</p><pre><code>sudo apt install ./Kagoz_*_amd64.deb</code></pre><p>على أي توزيعة أخرى عبر AppImage:</p><pre><code>chmod +x Kagoz_*_amd64.AppImage\n./Kagoz_*_amd64.AppImage</code></pre><p>يستخدم التطبيق Secret Service (GNOME Keyring أو KWallet) لسلسلة المفاتيح، وPolkit (<code>pkexec</code>) لفتح القفل عبر الجهاز.</p>"),
-            ("Windows", "<ol><li>نزّل <code>Kagoz_&lt;version&gt;_x64-setup.exe</code> وشغّله.</li><li>المثبّت غير موقّع رقميًا بعد، فقد يحذّرك Windows SmartScreen. اضغط More info ثم Run anyway.</li><li>يحفظ التطبيق المفاتيح في Windows Credential Manager. وفتح القفل عبر Windows Hello قيد التخطيط.</li></ol>"),
+            ("macOS", "<ol><li>نزّل ملف <code>.dmg</code> المناسب لجهازك: <code>aarch64</code> لأجهزة Apple Silicon (من M1 إلى M4) و<code>x64</code> لأجهزة Intel.</li><li>افتحه واسحب Chirkut إلى مجلد Applications.</li><li>الإصدار التجريبي غير موثّق (notarized)، لذا يمنع macOS 15 وما بعده أول تشغيل. نفّذ الأمر التالي مرة واحدة في Terminal، أو افتح System Settings ثم Privacy &amp; Security واضغط Open Anyway.</li></ol><pre><code>xattr -dr com.apple.quarantine /Applications/Chirkut.app</code></pre>"),
+            ("Linux", "<p>على Debian وUbuntu وMint وPop!_OS:</p><pre><code>sudo apt install ./Chirkut_*_amd64.deb</code></pre><p>على أي توزيعة أخرى عبر AppImage:</p><pre><code>chmod +x Chirkut_*_amd64.AppImage\n./Chirkut_*_amd64.AppImage</code></pre><p>يستخدم التطبيق Secret Service (GNOME Keyring أو KWallet) لسلسلة المفاتيح، وPolkit (<code>pkexec</code>) لفتح القفل عبر الجهاز.</p>"),
+            ("Windows", "<ol><li>نزّل <code>Chirkut_&lt;version&gt;_x64-setup.exe</code> وشغّله.</li><li>المثبّت غير موقّع رقميًا بعد، فقد يحذّرك Windows SmartScreen. اضغط More info ثم Run anyway.</li><li>يحفظ التطبيق المفاتيح في Windows Credential Manager. وفتح القفل عبر Windows Hello قيد التخطيط.</li></ol>"),
             ("Android", "<ol><li>نزّل ملف <code>.apk</code> على هاتفك.</li><li>اسمح بخيار Install unknown apps للمتصفح أو مدير الملفات عند الطلب.</li><li>افتح التطبيق. يعمل على أندرويد بتخطيط نافذة واحدة مع كلمة مرور رئيسية وكلمة مرور لكل ملاحظة. والقياسات الحيوية عبر Android Keystore قيد التخطيط.</li></ol>"),
             ("المجاميع الاختبارية", "<p>يتضمن كل إصدار ملف <code>SHA256SUMS.txt</code>. تحقق من تنزيلك بالأمر:</p><pre><code>shasum -a 256 -c SHA256SUMS.txt</code></pre>"),
         ],
@@ -530,7 +527,6 @@ def render(code: str) -> str:
       <p class="lead">{c['dl_p']}</p>
       <div class="cta-row"><a class="btn btn-primary" href="{RELEASES}">{icon('download')}{c['dl_btn']}</a></div>
       <p class="fine">v{VERSION}</p>
-      <p class="note">{c['dl_note']}</p>
       <div class="platforms">{plats}</div>
     </div></section>
 

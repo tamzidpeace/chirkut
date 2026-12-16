@@ -1,6 +1,6 @@
 [package]
 name = "kagoz"
-version = "0.1.0-beta.3"
+version = "0.1.0-beta.4"
 description = "Chirkut — Open-source, privacy-first sticky notes app"
 authors = ["Arafat Kamal"]
 license = "MIT"
