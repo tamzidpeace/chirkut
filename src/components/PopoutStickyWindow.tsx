@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import type { Editor } from '@tiptap/react';
 import { GripHorizontal, Maximize2, Pin, X } from 'lucide-react';
 import type {
   AppLanguage,
@@ -51,6 +52,8 @@ export function PopoutStickyWindow({
   const surface = getColorSurface(note.color, theme);
   const fontSpec = FONT_FAMILIES[note.fontFamily];
   const [dragging, setDragging] = useState(false);
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
 
   const dragOriginRef = useRef<{
     startX: number;
@@ -200,11 +203,26 @@ export function PopoutStickyWindow({
           onUnlockWithBiometric={onUnlockWithBiometric}
         />
       ) : (
-        <div className="kagoz-scroll flex flex-1 flex-col overflow-y-auto px-4 py-3">
+        <div className="kagoz-scroll flex flex-1 flex-col overflow-y-auto px-5 py-3">
           <input
+            ref={titleInputRef}
             type="text"
+            dir="auto"
             value={note.title}
             onChange={(e) => onUpdateNote({ title: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+              if (
+                (e.key === 'Enter' || e.key === 'ArrowDown') &&
+                !e.shiftKey &&
+                !e.metaKey &&
+                !e.ctrlKey &&
+                !e.altKey
+              ) {
+                e.preventDefault();
+                editor?.commands.focus('start');
+              }
+            }}
             placeholder={t.titlePlaceholder}
             style={{ fontFamily: fontSpec.cssFamily }}
             className="mb-2 w-full bg-transparent text-base font-bold text-stone-900 outline-none placeholder:text-stone-400 dark:text-stone-100 dark:placeholder:text-stone-500"
@@ -214,9 +232,17 @@ export function PopoutStickyWindow({
             content={note.content}
             fontFamily={note.fontFamily}
             fontSize={note.fontSize}
+            language={language}
             placeholder={t.editorPlaceholder}
             compact
             onChange={(html) => onUpdateNote({ content: html })}
+            onEditorReady={setEditor}
+            onFocusTitle={() => {
+              const input = titleInputRef.current;
+              if (!input) return;
+              input.focus();
+              input.setSelectionRange(input.value.length, input.value.length);
+            }}
           />
         </div>
       )}

@@ -778,6 +778,10 @@ export function SettingsPage({
                   { label: t.shortcutSearch, keys: `${modKeyLabel}K` },
                   { label: t.shortcutToggleSidebar, keys: `${modKeyLabel}\\` },
                   { label: t.shortcutOpenSettings, keys: `${modKeyLabel},` },
+                  {
+                    label: t.shortcutMoveListItem,
+                    keys: platformInfo.os === 'macos' || !isTauri ? '⌥↑ / ⌥↓' : 'Alt+↑ / ↓',
+                  },
                 ].map((item) => (
                   <div
                     key={item.keys}

@@ -2,7 +2,7 @@ import type { Update } from '@tauri-apps/plugin-updater';
 import type { PlatformInfo } from './platform';
 import { isTauriRuntime } from './runtime';
 
-export const CURRENT_APP_VERSION = '0.1.0-beta.4';
+export const CURRENT_APP_VERSION = '0.1.0-beta.6';
 export const GITHUB_RELEASES_API =
   'https://api.github.com/repos/tamzidpeace/chirkut/releases/latest';
 export const GITHUB_RELEASES_PAGE =

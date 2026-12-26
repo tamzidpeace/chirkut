@@ -93,7 +93,36 @@ export interface Translations {
   fmtTaskList: string;
   fmtCodeBlock: string;
   fmtLink: string;
+  fmtHighlight: string;
+  fmtQuote: string;
+  fmtTable: string;
+  fmtDivider: string;
   linkPrompt: string;
+  // Editor UX: block reorder, sidebar resize, slash menu, table & markdown copy
+  resizeSidebar: string;
+  dragToReorder: string;
+  addBlockBelow: string;
+  moveItemUp: string;
+  moveItemDown: string;
+  duplicateBlock: string;
+  deleteBlock: string;
+  copyCode: string;
+  copiedCode: string;
+  blockTypeTable: string;
+  blockTypeCode: string;
+  blockTypeDivider: string;
+  blockTypeImage: string;
+  slashMenuTitle: string;
+  tableAddRow: string;
+  tableAddCol: string;
+  tableDelRow: string;
+  tableDelCol: string;
+  tableMoveRowUp: string;
+  tableMoveRowDown: string;
+  tableDel: string;
+  copyMarkdown: string;
+  copiedMarkdown: string;
+  shortcutMoveListItem: string;
   // Sidebar navigation & Delete auth modal
   trash: string;
   settings: string;
@@ -229,7 +258,7 @@ const en: Translations = {
   cancel: 'Cancel',
   confirm: 'Delete',
   titlePlaceholder: 'Note title…',
-  editorPlaceholder: 'Start writing, or type # for headings, - [ ] for checklists…',
+  editorPlaceholder: 'Start writing, type / for blocks, # for headings, or - [ ] for checklists…',
   lockedTitle: 'This note is locked',
   enterNotePassword: 'Enter the note password to decrypt and read.',
   enterMasterPassword: 'Enter your app master password (unlocks all master-protected notes).',
@@ -282,7 +311,35 @@ const en: Translations = {
   fmtTaskList: 'Checklist',
   fmtCodeBlock: 'Code block',
   fmtLink: 'Add or remove link',
+  fmtHighlight: 'Highlight (==text==)',
+  fmtQuote: 'Quote',
+  fmtTable: 'Insert table',
+  fmtDivider: 'Divider',
   linkPrompt: 'Enter URL (leave empty to remove link):',
+  resizeSidebar: 'Drag to resize sidebar (double-click to reset)',
+  dragToReorder: 'Drag to move block or click for menu',
+  addBlockBelow: 'Click to add a block below',
+  moveItemUp: 'Move up',
+  moveItemDown: 'Move down',
+  duplicateBlock: 'Duplicate',
+  deleteBlock: 'Delete',
+  copyCode: 'Copy',
+  copiedCode: 'Copied',
+  blockTypeTable: 'Table',
+  blockTypeCode: 'Code',
+  blockTypeDivider: 'Divider',
+  blockTypeImage: 'Image',
+  slashMenuTitle: 'Insert block',
+  tableAddRow: 'Row',
+  tableAddCol: 'Col',
+  tableDelRow: 'Row',
+  tableDelCol: 'Col',
+  tableMoveRowUp: 'Move row up',
+  tableMoveRowDown: 'Move row down',
+  tableDel: 'Delete table',
+  copyMarkdown: 'Copy note as Markdown',
+  copiedMarkdown: 'Copied as Markdown',
+  shortcutMoveListItem: 'Move block or list item up / down',
   trash: 'Trash',
   settings: 'Settings',
   moveToTrash: 'Move to Trash',
@@ -413,7 +470,7 @@ const bn: Translations = {
   cancel: 'বাতিল',
   confirm: 'মুছুন',
   titlePlaceholder: 'নোটের শিরোনাম…',
-  editorPlaceholder: 'লেখা শুরু করুন, অথবা হেডিং-এর জন্য # এবং চেকলিস্টের জন্য - [ ] লিখুন…',
+  editorPlaceholder: 'লেখা শুরু করুন, ব্লকের জন্য /, হেডিং-এর জন্য # বা চেকলিস্টের জন্য - [ ] লিখুন…',
   lockedTitle: 'নোটটি লক করা আছে',
   enterNotePassword: 'এই নোটটি খুলতে নোটের পাসওয়ার্ড দিন।',
   enterMasterPassword: 'মাস্টার পাসওয়ার্ড দিন (একবার আনলক করলে সেশন জুড়ে খোলা থাকবে)।',
@@ -466,7 +523,35 @@ const bn: Translations = {
   fmtTaskList: 'চেকলিস্ট',
   fmtCodeBlock: 'কোড ব্লক',
   fmtLink: 'লিংক যোগ বা বাদ দিন',
+  fmtHighlight: 'হাইলাইট (==text==)',
+  fmtQuote: 'কোট',
+  fmtTable: 'টেবিল যোগ করুন',
+  fmtDivider: 'ডিভাইডার',
   linkPrompt: 'URL দিন (লিংক বাদ দিতে খালি রাখুন):',
+  resizeSidebar: 'টেনে সাইডবার ছোট-বড় করুন (ডাবল-ক্লিকে রিসেট)',
+  dragToReorder: 'ব্লক সরাতে টানুন বা মেনুর জন্য ক্লিক করুন',
+  addBlockBelow: 'নিচে নতুন ব্লক যোগ করুন',
+  moveItemUp: 'উপরে নিন',
+  moveItemDown: 'নিচে নিন',
+  duplicateBlock: 'ডুপ্লিকেট করুন',
+  deleteBlock: 'মুছে ফেলুন',
+  copyCode: 'কপি',
+  copiedCode: 'কপি হয়েছে',
+  blockTypeTable: 'টেবিল',
+  blockTypeCode: 'কোড',
+  blockTypeDivider: 'ডিভাইডার',
+  blockTypeImage: 'ছবি',
+  slashMenuTitle: 'ব্লক যোগ করুন',
+  tableAddRow: 'রো',
+  tableAddCol: 'কলাম',
+  tableDelRow: 'রো',
+  tableDelCol: 'কলাম',
+  tableMoveRowUp: 'রো উপরে নিন',
+  tableMoveRowDown: 'রো নিচে নিন',
+  tableDel: 'টেবিল মুছুন',
+  copyMarkdown: 'Markdown হিসেবে কপি করুন',
+  copiedMarkdown: 'Markdown কপি হয়েছে',
+  shortcutMoveListItem: 'যেকোনো ব্লক বা লিস্ট আইটেম উপরে / নিচে নিন',
   trash: 'ট্র্যাশ',
   settings: 'সেটিংস',
   moveToTrash: 'ট্র্যাশে পাঠান',
@@ -597,7 +682,7 @@ const ar: Translations = {
   cancel: 'إلغاء',
   confirm: 'حذف',
   titlePlaceholder: 'عنوان الملاحظة…',
-  editorPlaceholder: 'ابدأ الكتابة، أو اكتب # للعناوين و - [ ] لقوائم المهام…',
+  editorPlaceholder: 'ابدأ الكتابة، أو اكتب / لإدراج كتلة، # للعناوين، و - [ ] لقوائم المهام…',
   lockedTitle: 'هذه الملاحظة مقفلة',
   enterNotePassword: 'أدخل كلمة مرور الملاحظة لفك التشفير والقراءة.',
   enterMasterPassword: 'أدخل كلمة المرور الرئيسية للتطبيق (تفتح كل الملاحظات المحمية بها).',
@@ -650,7 +735,35 @@ const ar: Translations = {
   fmtTaskList: 'قائمة مهام',
   fmtCodeBlock: 'كتلة برمجية',
   fmtLink: 'إضافة رابط أو إزالته',
+  fmtHighlight: 'تمييز (==text==)',
+  fmtQuote: 'اقتباس',
+  fmtTable: 'إدراج جدول',
+  fmtDivider: 'فاصل أفقي',
   linkPrompt: 'أدخل الرابط (اتركه فارغًا لإزالة الرابط):',
+  resizeSidebar: 'اسحب لتغيير عرض الشريط الجانبي (انقر مرتين لإعادة الضبط)',
+  dragToReorder: 'اسحب لنقل الكتلة أو انقر لفتح القائمة',
+  addBlockBelow: 'انقر لإضافة كتلة أسفلها',
+  moveItemUp: 'تحريك لأعلى',
+  moveItemDown: 'تحريك لأسفل',
+  duplicateBlock: 'تكرار',
+  deleteBlock: 'حذف',
+  copyCode: 'نسخ',
+  copiedCode: 'تم النسخ',
+  blockTypeTable: 'جدول',
+  blockTypeCode: 'كود',
+  blockTypeDivider: 'فاصل',
+  blockTypeImage: 'صورة',
+  slashMenuTitle: 'إدراج كتلة',
+  tableAddRow: 'صف',
+  tableAddCol: 'عمود',
+  tableDelRow: 'صف',
+  tableDelCol: 'عمود',
+  tableMoveRowUp: 'تحريك الصف لأعلى',
+  tableMoveRowDown: 'تحريك الصف لأسفل',
+  tableDel: 'حذف الجدول',
+  copyMarkdown: 'نسخ الملاحظة بصيغة Markdown',
+  copiedMarkdown: 'تم النسخ بصيغة Markdown',
+  shortcutMoveListItem: 'تحريك أي كتلة أو عنصر قائمة لأعلى / لأسفل',
   trash: 'المهملات',
   settings: 'الإعدادات',
   moveToTrash: 'نقل إلى المهملات',

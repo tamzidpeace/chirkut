@@ -86,6 +86,14 @@
   margin: 0.6em 0 0.25em;
 }
 
+.kagoz-editor .ProseMirror h4 {
+  font-size: 1em;
+  font-weight: 600;
+  line-height: 1.45;
+  margin: 0.55em 0 0.2em;
+  opacity: 0.9;
+}
+
 .kagoz-editor .ProseMirror p {
   margin: 0.4em 0;
 }
@@ -104,6 +112,12 @@
 
 .kagoz-editor .ProseMirror li {
   margin: 0.2em 0;
+  transition: opacity 120ms ease;
+}
+
+.kagoz-editor .ProseMirror [data-kagoz-dragging="true"] {
+  opacity: 0.32;
+  transition: opacity 120ms ease;
 }
 
 .kagoz-editor .ProseMirror ul[data-type="taskList"] {
@@ -239,8 +253,120 @@
 
 .kagoz-editor .ProseMirror hr {
   border: none;
-  border-top: 1px solid rgba(120, 113, 108, 0.22);
-  margin: 1em 0;
+  height: 17px;
+  background: linear-gradient(
+    transparent 8px,
+    rgba(120, 113, 108, 0.24) 8px,
+    rgba(120, 113, 108, 0.24) 9px,
+    transparent 9px
+  );
+  margin: 0.45em 0;
+  cursor: pointer;
+}
+
+.dark .kagoz-editor .ProseMirror hr {
+  background: linear-gradient(
+    transparent 8px,
+    rgba(255, 255, 255, 0.16) 8px,
+    rgba(255, 255, 255, 0.16) 9px,
+    transparent 9px
+  );
+}
+
+.kagoz-editor .ProseMirror mark {
+  background-color: rgba(251, 191, 36, 0.34);
+  color: inherit;
+  border-radius: 0.22em;
+  padding: 0.05em 0.18em;
+}
+
+.dark .kagoz-editor .ProseMirror mark {
+  background-color: rgba(251, 191, 36, 0.24);
+}
+
+.kagoz-editor .ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.65em;
+  margin: 0.65em 0;
+  border: 1px solid rgba(120, 113, 108, 0.16);
+}
+
+.dark .kagoz-editor .ProseMirror img {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* GFM / Notion-style Markdown Tables */
+.kagoz-editor .ProseMirror .tableWrapper {
+  overflow-x: auto;
+  margin: 0.75em 0;
+}
+
+.kagoz-editor .ProseMirror table {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto;
+  width: 100%;
+  margin: 0.75em 0;
+  overflow: hidden;
+  border-radius: 0.55em;
+  border: 1px solid rgba(120, 113, 108, 0.25);
+}
+
+.dark .kagoz-editor .ProseMirror table {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.kagoz-editor .ProseMirror td,
+.kagoz-editor .ProseMirror th {
+  min-width: 4.5em;
+  border-inline-end: 1px solid rgba(120, 113, 108, 0.2);
+  border-bottom: 1px solid rgba(120, 113, 108, 0.2);
+  padding: 0.45em 0.7em;
+  vertical-align: top;
+  text-align: start;
+  position: relative;
+}
+
+.dark .kagoz-editor .ProseMirror td,
+.dark .kagoz-editor .ProseMirror th {
+  border-inline-end-color: rgba(255, 255, 255, 0.12);
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+.kagoz-editor .ProseMirror tr > :last-child {
+  border-inline-end: none;
+}
+
+.kagoz-editor .ProseMirror tbody > tr:last-child > td,
+.kagoz-editor .ProseMirror tbody > tr:last-child > th {
+  border-bottom: none;
+}
+
+.kagoz-editor .ProseMirror th {
+  font-weight: 600;
+  background: rgba(120, 113, 108, 0.08);
+}
+
+.dark .kagoz-editor .ProseMirror th {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.kagoz-editor .ProseMirror td > p,
+.kagoz-editor .ProseMirror th > p {
+  margin: 0;
+}
+
+.kagoz-editor .ProseMirror .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(217, 119, 6, 0.12);
+  pointer-events: none;
+}
+
+.dark .kagoz-editor .ProseMirror .selectedCell::after {
+  background: rgba(251, 191, 36, 0.14);
 }
 
 @keyframes kagoz-shake {
