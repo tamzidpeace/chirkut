@@ -40,6 +40,19 @@ import { NativeStickyWindow } from './components/NativeStickyWindow';
 import { applyPwaUpdate, usePwaState } from './lib/pwa';
 
 const DESKTOP_SIDEBAR_STORAGE_KEY = 'kagoz.desktopSidebarOpen';
+const DESKTOP_SIDEBAR_WIDTH_STORAGE_KEY = 'kagoz.desktopSidebarWidth';
+const DEFAULT_SIDEBAR_WIDTH = 276;
+const MIN_SIDEBAR_WIDTH = 220;
+const MAX_SIDEBAR_WIDTH = 480;
+
+function clampSidebarWidth(width: number): number {
+  const viewportCap =
+    typeof window !== 'undefined'
+      ? Math.max(MIN_SIDEBAR_WIDTH, window.innerWidth - 360)
+      : MAX_SIDEBAR_WIDTH;
+  const maxAllowed = Math.min(MAX_SIDEBAR_WIDTH, viewportCap);
+  return Math.round(Math.min(maxAllowed, Math.max(MIN_SIDEBAR_WIDTH, width)));
+}
 
 function getStickyNoteIdFromQuery(): string | null {
   if (typeof window === 'undefined') return null;
@@ -75,6 +88,18 @@ function MainApp() {
     } catch {
       return true;
     }
+  });
+  const [desktopSidebarWidth, setDesktopSidebarWidth] = useState<number>(() => {
+    try {
+      const raw = window.localStorage.getItem(DESKTOP_SIDEBAR_WIDTH_STORAGE_KEY);
+      const parsed = raw ? Number(raw) : NaN;
+      if (Number.isFinite(parsed) && parsed > 0) {
+        return clampSidebarWidth(parsed);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return DEFAULT_SIDEBAR_WIDTH;
   });
   const [appVersion, setAppVersion] = useState<string>(CURRENT_APP_VERSION);
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>('idle');
@@ -323,6 +348,32 @@ function MainApp() {
       }
       return next;
     });
+  }, []);
+
+  const handleDesktopSidebarWidthChange = useCallback((nextWidth: number) => {
+    const clamped = clampSidebarWidth(nextWidth);
+    setDesktopSidebarWidth(clamped);
+    try {
+      window.localStorage.setItem(
+        DESKTOP_SIDEBAR_WIDTH_STORAGE_KEY,
+        String(clamped)
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const handleResetDesktopSidebarWidth = useCallback(() => {
+    handleDesktopSidebarWidthChange(DEFAULT_SIDEBAR_WIDTH);
+  }, [handleDesktopSidebarWidthChange]);
+
+  // Keep sidebar width clamped when the desktop window is resized narrower
+  useEffect(() => {
+    const onResize = () => {
+      setDesktopSidebarWidth((prev) => clampSidebarWidth(prev));
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
   // Global keyboard shortcuts: Cmd+K (search), Cmd+N (new note), Cmd+\ (toggle sidebar), Cmd+, (settings)
@@ -705,6 +756,9 @@ function MainApp() {
         poppedOutIds={poppedOutIds}
         platformInfo={platformInfo}
         desktopOpen={desktopSidebarOpen}
+        desktopWidth={desktopSidebarWidth}
+        onDesktopWidthChange={handleDesktopSidebarWidthChange}
+        onDesktopWidthReset={handleResetDesktopSidebarWidth}
         mobileOpen={mobileSidebarOpen}
         onMobileClose={() => setMobileSidebarOpen(false)}
         searchInputRef={searchInputRef}

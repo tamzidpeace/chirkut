@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import {
   Fingerprint,
   KeyRound,
@@ -55,6 +55,9 @@ interface SidebarProps {
   poppedOutIds: Set<string>;
   platformInfo?: PlatformInfo;
   desktopOpen: boolean;
+  desktopWidth: number;
+  onDesktopWidthChange: (width: number) => void;
+  onDesktopWidthReset: () => void;
   mobileOpen: boolean;
   onMobileClose: () => void;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
@@ -97,6 +100,9 @@ export function Sidebar({
   poppedOutIds,
   platformInfo = DEFAULT_PLATFORM_INFO,
   desktopOpen,
+  desktopWidth,
+  onDesktopWidthChange,
+  onDesktopWidthReset,
   mobileOpen,
   onMobileClose,
   searchInputRef,
@@ -107,6 +113,53 @@ export function Sidebar({
   const showShortcutHints = !platformInfo.isMobile;
   const modKeyLabel = platformInfo.os === 'macos' || !isTauri ? '⌘' : 'Ctrl+';
   const drawerRef = useRef<HTMLDivElement>(null);
+  const [isResizing, setIsResizing] = useState(false);
+  const resizeStateRef = useRef<{
+    startX: number;
+    startWidth: number;
+    isRtl: boolean;
+  } | null>(null);
+
+  const handleResizePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    e.preventDefault();
+    resizeStateRef.current = {
+      startX: e.clientX,
+      startWidth: desktopWidth,
+      isRtl: document.documentElement.dir === 'rtl',
+    };
+    setIsResizing(true);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handleResizePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = resizeStateRef.current;
+    if (!drag) return;
+    const delta = drag.isRtl
+      ? drag.startX - e.clientX
+      : e.clientX - drag.startX;
+    onDesktopWidthChange(drag.startWidth + delta);
+  };
+
+  const handleResizePointerEnd = () => {
+    if (!resizeStateRef.current) return;
+    resizeStateRef.current = null;
+    setIsResizing(false);
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+  };
+
+  useEffect(() => {
+    return () => {
+      if (resizeStateRef.current) {
+        resizeStateRef.current = null;
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -211,10 +264,12 @@ export function Sidebar({
     );
   };
 
+  const compactFooter = desktopWidth < 252;
+
   const sidebarContent = (
     <div
       ref={drawerRef}
-      className="flex h-full w-[276px] shrink-0 flex-col border-e border-stone-200/80 bg-[#F4F2EE] dark:border-stone-800 dark:bg-[#191816]"
+      className="flex h-full w-full min-w-0 flex-col border-e border-stone-200/80 bg-[#F4F2EE] dark:border-stone-800 dark:bg-[#191816]"
     >
       {/* Top Bar (with macOS traffic-light space reservation for Tauri overlay titlebar) */}
       <div
@@ -388,8 +443,8 @@ export function Sidebar({
       </div>
 
       {/* Footer: Theme + Language Switcher */}
-      <div className="flex items-center justify-between gap-2 border-t border-stone-200/80 px-3 py-2.5 dark:border-stone-800">
-        <div className="flex items-center gap-1">
+      <div className="flex items-center justify-between gap-1.5 border-t border-stone-200/80 px-2.5 py-2.5 dark:border-stone-800">
+        <div className="flex min-w-0 items-center gap-1">
           <button
             type="button"
             onClick={onThemeToggle}
@@ -397,18 +452,22 @@ export function Sidebar({
             className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-stone-600 transition hover:bg-stone-200/70 dark:text-stone-300 dark:hover:bg-stone-800 cursor-pointer"
           >
             {theme === 'light' ? (
-              <Moon className="h-3.5 w-3.5" />
+              <Moon className="h-3.5 w-3.5 shrink-0" />
             ) : (
-              <Sun className="h-3.5 w-3.5" />
+              <Sun className="h-3.5 w-3.5 shrink-0" />
             )}
-            <span>{theme === 'light' ? t.darkMode : t.lightMode}</span>
+            {!compactFooter && (
+              <span className="truncate">
+                {theme === 'light' ? t.darkMode : t.lightMode}
+              </span>
+            )}
           </button>
         </div>
 
         {/* Language toggle: EN / বাং / عربي */}
         <div
           dir="ltr"
-          className="inline-flex rounded-lg border border-stone-200/90 bg-white/70 p-0.5 dark:border-stone-700 dark:bg-stone-900"
+          className="inline-flex shrink-0 rounded-lg border border-stone-200/90 bg-white/70 p-0.5 dark:border-stone-700 dark:bg-stone-900"
         >
           {LANGUAGE_OPTIONS.map((option) => (
             <button
@@ -416,7 +475,7 @@ export function Sidebar({
               type="button"
               lang={option.id}
               onClick={() => onLanguageChange(option.id)}
-              className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
+              className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
                 language === option.id
                   ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
                   : 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
@@ -432,16 +491,52 @@ export function Sidebar({
 
   return (
     <>
-      {/* Desktop collapsible sidebar */}
+      {/* Desktop collapsible & resizable sidebar */}
       <aside
         aria-hidden={!desktopOpen}
-        className={`hidden md:flex shrink-0 overflow-hidden transition-[width,opacity] duration-200 ease-out ${
-          desktopOpen
-            ? 'w-[276px] opacity-100'
-            : 'w-0 opacity-0 pointer-events-none'
-        }`}
+        style={{ width: desktopOpen ? `${desktopWidth}px` : '0px' }}
+        className={`relative hidden md:flex shrink-0 overflow-hidden ${
+          isResizing ? '' : 'transition-[width,opacity] duration-200 ease-out'
+        } ${desktopOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
       >
         {sidebarContent}
+        {desktopOpen && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={t.resizeSidebar}
+            aria-valuenow={desktopWidth}
+            tabIndex={0}
+            title={t.resizeSidebar}
+            onPointerDown={handleResizePointerDown}
+            onPointerMove={handleResizePointerMove}
+            onPointerUp={handleResizePointerEnd}
+            onPointerCancel={handleResizePointerEnd}
+            onDoubleClick={onDesktopWidthReset}
+            onKeyDown={(e) => {
+              const rtl = document.documentElement.dir === 'rtl';
+              if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                onDesktopWidthChange(desktopWidth + (rtl ? -16 : 16));
+              } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                onDesktopWidthChange(desktopWidth + (rtl ? 16 : -16));
+              } else if (e.key === 'Home') {
+                e.preventDefault();
+                onDesktopWidthReset();
+              }
+            }}
+            className={`group absolute inset-y-0 end-0 z-20 w-2 cursor-col-resize select-none focus:outline-none`}
+          >
+            <div
+              className={`mx-auto h-full w-[2px] transition-colors ${
+                isResizing
+                  ? 'bg-amber-600/80 dark:bg-amber-400/80'
+                  : 'bg-transparent group-hover:bg-stone-400/60 group-focus-visible:bg-amber-600/80 dark:group-hover:bg-stone-500/70'
+              }`}
+            />
+          </div>
+        )}
       </aside>
 
       {/* Mobile slide-over drawer (Phase 2 mobile-ready layout) */}
@@ -451,7 +546,7 @@ export function Sidebar({
             className="fixed inset-0 bg-black/35 backdrop-blur-[1px]"
             onClick={onMobileClose}
           />
-          <div className="relative z-10 flex h-full shadow-2xl">
+          <div className="relative z-10 flex h-full w-[276px] max-w-[85vw] shadow-2xl">
             {sidebarContent}
           </div>
         </div>

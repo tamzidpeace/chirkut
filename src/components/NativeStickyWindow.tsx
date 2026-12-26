@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
+import type { Editor } from '@tiptap/react';
 import { Maximize2, Pin, PinOff, X } from 'lucide-react';
 import type {
   AppSettings,
@@ -26,6 +27,8 @@ export function NativeStickyWindow({ noteId }: NativeStickyWindowProps) {
   const [note, setNote] = useState<NoteRecord | null>(null);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [alwaysOnTop, setAlwaysOnTop] = useState(true);
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
   const saveTimerRef = useRef<number | null>(null);
   const pendingPatchRef = useRef<NotePatch | null>(null);
 
@@ -259,11 +262,26 @@ export function NativeStickyWindow({ noteId }: NativeStickyWindowProps) {
           }}
         />
       ) : (
-        <div className="kagoz-scroll flex flex-1 flex-col overflow-y-auto px-4 py-3">
+        <div className="kagoz-scroll flex flex-1 flex-col overflow-y-auto px-5 py-3">
           <input
+            ref={titleInputRef}
             type="text"
+            dir="auto"
             value={note.title}
             onChange={(e) => handleUpdate({ title: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+              if (
+                (e.key === 'Enter' || e.key === 'ArrowDown') &&
+                !e.shiftKey &&
+                !e.metaKey &&
+                !e.ctrlKey &&
+                !e.altKey
+              ) {
+                e.preventDefault();
+                editor?.commands.focus('start');
+              }
+            }}
             placeholder={t.titlePlaceholder}
             style={{ fontFamily: fontSpec.cssFamily }}
             className="mb-2 w-full bg-transparent text-base font-bold text-stone-900 outline-none placeholder:text-stone-400 dark:text-stone-100 dark:placeholder:text-stone-500"
@@ -273,9 +291,17 @@ export function NativeStickyWindow({ noteId }: NativeStickyWindowProps) {
             content={note.content}
             fontFamily={note.fontFamily}
             fontSize={note.fontSize}
+            language={language}
             placeholder={t.editorPlaceholder}
             compact
             onChange={(html) => handleUpdate({ content: html })}
+            onEditorReady={setEditor}
+            onFocusTitle={() => {
+              const input = titleInputRef.current;
+              if (!input) return;
+              input.focus();
+              input.setSelectionRange(input.value.length, input.value.length);
+            }}
           />
         </div>
       )}

@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import {
+  ArrowDown,
+  ArrowUp,
   Bold,
   Check,
   CheckSquare,
   Code2,
+  Copy,
   ExternalLink,
+  Highlighter,
   Italic,
   Link2,
   List,
@@ -17,7 +21,9 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Pin,
+  Quote,
   Strikethrough,
+  Table2,
   Trash2,
   Type,
   Underline,
@@ -28,6 +34,8 @@ import type {
   NoteRecord,
 } from '../types/note';
 import { DICTIONARY, formatRelativeTime, isRtl } from '../lib/i18n';
+import { tipTapHtmlToMarkdown } from '../lib/markdown';
+import { moveCurrentTableRow } from '../lib/blockReorderExtension';
 import {
   FONT_FAMILIES,
   FONT_FAMILY_ORDER,
@@ -101,13 +109,16 @@ export function EditorPane({
   const [showSecurityModal, setShowSecurityModal] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [showDeleteAuthModal, setShowDeleteAuthModal] = useState(false);
+  const [copiedMarkdown, setCopiedMarkdown] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
 
   // Close popovers & delete confirm when switching notes
   useEffect(() => {
     setOpenPopover(null);
     setConfirmingDelete(false);
     setShowDeleteAuthModal(false);
+    setCopiedMarkdown(false);
   }, [note?.id]);
 
   // Trigger re-render when TipTap selection/formatting state changes so floating pill reflects active marks
@@ -190,6 +201,41 @@ export function EditorPane({
       .extendMarkRange('link')
       .setLink({ href: nextUrl.trim() })
       .run();
+  };
+
+  const handleCopyMarkdown = async () => {
+    const bodyMd = tipTapHtmlToMarkdown(editor ? editor.getHTML() : note.content);
+    const titlePart = note.title.trim() ? `# ${note.title.trim()}\n\n` : '';
+    const fullMd = `${titlePart}${bodyMd}`.trim();
+    try {
+      await navigator.clipboard.writeText(fullMd);
+      setCopiedMarkdown(true);
+      window.setTimeout(() => setCopiedMarkdown(false), 1800);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
+
+  const handleTitleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (
+      (e.key === 'Enter' || e.key === 'ArrowDown') &&
+      !e.shiftKey &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey
+    ) {
+      e.preventDefault();
+      editor?.commands.focus('start');
+    }
+  };
+
+  const focusTitleFromEditor = () => {
+    const input = titleInputRef.current;
+    if (!input) return;
+    input.focus();
+    const len = input.value.length;
+    input.setSelectionRange(len, len);
   };
 
   return (
@@ -476,10 +522,12 @@ export function EditorPane({
           <div className="kagoz-scroll flex-1 overflow-y-auto px-6 pt-4 pb-28 sm:px-12 md:px-16">
             <div className="mx-auto flex min-h-full max-w-[700px] flex-col">
               <input
+                ref={titleInputRef}
                 type="text"
                 dir="auto"
                 value={note.title}
                 onChange={(e) => onUpdateNote({ title: e.target.value })}
+                onKeyDown={handleTitleKeyDown}
                 placeholder={t.titlePlaceholder}
                 style={{ fontFamily: fontSpec.cssFamily }}
                 className="mb-4 w-full bg-transparent text-2xl font-bold tracking-tight text-stone-900 outline-none placeholder:text-stone-400/70 sm:text-3xl dark:text-stone-100 dark:placeholder:text-stone-500/60"
@@ -490,16 +538,78 @@ export function EditorPane({
                 content={note.content}
                 fontFamily={note.fontFamily}
                 fontSize={note.fontSize}
+                language={language}
                 placeholder={t.editorPlaceholder}
                 onChange={(html) => onUpdateNote({ content: html })}
                 onEditorReady={setEditor}
+                onFocusTitle={focusTitleFromEditor}
               />
             </div>
           </div>
 
-          {/* Obvious-inspired bottom floating formatting pill */}
+          {/* Obvious-inspired bottom floating formatting pill (+ contextual Table bar) */}
           {editor && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-center px-4">
+            <div className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex flex-col items-center justify-center gap-1.5 px-4">
+              {editor.isActive('table') && (
+                <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-stone-200/90 bg-white/95 px-2 py-1 text-[11px] font-medium text-stone-600 shadow-md backdrop-blur-xl dark:border-stone-700/80 dark:bg-stone-900/95 dark:text-stone-300">
+                  <button
+                    type="button"
+                    onClick={() => editor.chain().focus().addRowAfter().run()}
+                    className="rounded-md px-2 py-0.5 transition hover:bg-stone-100 hover:text-stone-900 dark:hover:bg-stone-800 dark:hover:text-stone-100 cursor-pointer"
+                  >
+                    + {t.tableAddRow}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => editor.chain().focus().addColumnAfter().run()}
+                    className="rounded-md px-2 py-0.5 transition hover:bg-stone-100 hover:text-stone-900 dark:hover:bg-stone-800 dark:hover:text-stone-100 cursor-pointer"
+                  >
+                    + {t.tableAddCol}
+                  </button>
+                  <div className="mx-0.5 h-3.5 w-px bg-stone-200 dark:bg-stone-700" />
+                  <button
+                    type="button"
+                    title={t.tableMoveRowUp}
+                    onClick={() => moveCurrentTableRow(editor, 'up')}
+                    className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 transition hover:bg-stone-100 hover:text-stone-900 dark:hover:bg-stone-800 dark:hover:text-stone-100 cursor-pointer"
+                  >
+                    <ArrowUp className="h-3 w-3" />
+                    <span>{t.tableAddRow}</span>
+                  </button>
+                  <button
+                    type="button"
+                    title={t.tableMoveRowDown}
+                    onClick={() => moveCurrentTableRow(editor, 'down')}
+                    className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 transition hover:bg-stone-100 hover:text-stone-900 dark:hover:bg-stone-800 dark:hover:text-stone-100 cursor-pointer"
+                  >
+                    <ArrowDown className="h-3 w-3" />
+                    <span>{t.tableAddRow}</span>
+                  </button>
+                  <div className="mx-0.5 h-3.5 w-px bg-stone-200 dark:bg-stone-700" />
+                  <button
+                    type="button"
+                    onClick={() => editor.chain().focus().deleteRow().run()}
+                    className="rounded-md px-2 py-0.5 transition hover:bg-stone-100 hover:text-stone-900 dark:hover:bg-stone-800 dark:hover:text-stone-100 cursor-pointer"
+                  >
+                    - {t.tableDelRow}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => editor.chain().focus().deleteColumn().run()}
+                    className="rounded-md px-2 py-0.5 transition hover:bg-stone-100 hover:text-stone-900 dark:hover:bg-stone-800 dark:hover:text-stone-100 cursor-pointer"
+                  >
+                    - {t.tableDelCol}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => editor.chain().focus().deleteTable().run()}
+                    className="rounded-md px-2 py-0.5 text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50 cursor-pointer"
+                  >
+                    {t.tableDel}
+                  </button>
+                </div>
+              )}
+
               <div className="pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl border border-stone-200/90 bg-white/92 px-2 py-1.5 shadow-lg shadow-stone-900/8 backdrop-blur-xl dark:border-stone-700/80 dark:bg-stone-900/92 dark:shadow-black/40">
                 {([1, 2, 3] as const).map((level) => {
                   const active = editor.isActive('heading', { level });
@@ -551,6 +661,12 @@ export function EditorPane({
                     active: editor.isActive('strike'),
                     action: () => editor.chain().focus().toggleStrike().run(),
                   },
+                  {
+                    icon: Highlighter,
+                    title: t.fmtHighlight,
+                    active: editor.isActive('highlight'),
+                    action: () => editor.chain().focus().toggleHighlight().run(),
+                  },
                 ].map((btn) => {
                   const Icon = btn.icon;
                   return (
@@ -595,11 +711,29 @@ export function EditorPane({
                       editor.chain().focus().toggleTaskList().run(),
                   },
                   {
+                    icon: Quote,
+                    title: t.fmtQuote,
+                    active: editor.isActive('blockquote'),
+                    action: () =>
+                      editor.chain().focus().toggleBlockquote().run(),
+                  },
+                  {
                     icon: Code2,
                     title: t.fmtCodeBlock,
                     active: editor.isActive('codeBlock'),
                     action: () =>
                       editor.chain().focus().toggleCodeBlock().run(),
+                  },
+                  {
+                    icon: Table2,
+                    title: t.fmtTable,
+                    active: editor.isActive('table'),
+                    action: () =>
+                      editor
+                        .chain()
+                        .focus()
+                        .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+                        .run(),
                   },
                   {
                     icon: Link2,
@@ -625,6 +759,25 @@ export function EditorPane({
                     </button>
                   );
                 })}
+
+                <div className="mx-1 h-4 w-px bg-stone-200 dark:bg-stone-700" />
+
+                <button
+                  type="button"
+                  title={copiedMarkdown ? t.copiedMarkdown : t.copyMarkdown}
+                  onClick={() => void handleCopyMarkdown()}
+                  className={`rounded-lg p-1.5 transition cursor-pointer ${
+                    copiedMarkdown
+                      ? 'bg-emerald-600 text-white dark:bg-emerald-500'
+                      : 'text-stone-500 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100'
+                  }`}
+                >
+                  {copiedMarkdown ? (
+                    <Check className="h-3.5 w-3.5" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
               </div>
             </div>
           )}
